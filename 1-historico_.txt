@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Histórico de Tarefas - Reposition</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            ml: { yellow: '#FFE600', blue: '#2D3277', light: '#EDEDED', dark: '#333333', blueHover: '#1f2359' },
+            dk: { bg: '#121212', surface: '#1E1E1E', border: '#2E2E2E', text: '#E5E5E5', textSec: '#A3A3A3', blue: '#8C93E8' }
+          },
+          fontFamily: { sans: ['"Proxima Nova"', '"Montserrat"', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem('radar-tema');
+        var isDark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (isDark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    body { font-family: "Proxima Nova", "Montserrat", sans-serif; background-color: #EDEDED; }
+    html.dark body { background-color: #121212; }
+    body, .custom-scrollbar, button, input, select, th, td, div, span, p, h1, h2, h3 {
+      transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+    }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .dark .custom-scrollbar::-webkit-scrollbar-track { background: #1E1E1E; }
+    .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #3F3F3F; }
+    .row-hover:hover { background-color: #f8fafc; }
+    .dark .row-hover:hover { background-color: #232323; }
+    .icon { width: 1em; height: 1em; display: inline-block; vertical-align: -0.15em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .fld { padding: .4rem .6rem; border-radius: .5rem; border: 1px solid #d1d5db; font-size: .8rem; background: #fff; }
+    .dark .fld { background: #121212; border-color: #2E2E2E; color: #E5E5E5; }
+    .fld:focus { outline: none; border-color: #2D3277; }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable:hover { color: #2D3277; }
+    .dark th.sortable:hover { color: #FFE600; }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden text-ml-dark dark:text-dk-text dark:bg-dk-bg">
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="bg-ml-yellow min-h-[4rem] py-2 gap-3 flex items-center justify-between px-6 shadow-md shrink-0 z-10">
+    <div class="flex items-center gap-4 min-w-0">
+      <div class="w-10 h-10 shrink-0 bg-ml-blue rounded-full flex items-center justify-center text-ml-yellow font-bold text-xl">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <div class="min-w-0">
+        <h1 class="font-bold text-xl leading-tight">Histórico de Armazenagem por Colaborador</h1>
+        <p class="text-xs font-semibold text-ml-blue">Controle de fluxo - Reposition (BL2 &amp; MZ3) · <span id="fonteDados">Dados de exemplo</span></p>
+      </div>
+    </div>
+    <div class="flex items-center flex-wrap gap-3 text-sm font-semibold shrink-0">
+      <button type="button" id="btnImport" onclick="document.getElementById('csvInput').click()"
+        class="bg-ml-blue text-white px-4 py-1.5 rounded-full shadow-sm flex items-center gap-2 hover:bg-ml-blueHover disabled:opacity-60">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+        <span id="btnImportTxt">Importar CSV</span>
+      </button>
+      <input type="file" id="csvInput" accept=".csv,text/csv" class="hidden">
+      <button type="button" onclick="exportCSV()" class="bg-white dark:bg-dk-surface px-4 py-1.5 rounded-full shadow-sm flex items-center gap-2 text-ml-blue dark:text-ml-yellow hover:bg-gray-50 dark:hover:bg-dk-border">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Exportar
+      </button>
+      <button id="theme-btn" type="button" onclick="toggleTheme()" title="Alternar tema" class="w-8 h-8 flex items-center justify-center bg-white dark:bg-dk-surface text-ml-blue dark:text-ml-yellow rounded-full shadow-sm hover:bg-ml-blue hover:text-white">
+        <svg id="theme-icon-moon" class="icon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <svg id="theme-icon-sun" class="icon hidden" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+      <button type="button" class="bg-white dark:bg-dk-surface px-4 py-1.5 rounded-full shadow-sm flex items-center gap-2 text-ml-blue dark:text-ml-yellow hover:bg-gray-50 dark:hover:bg-dk-border" onclick="window.history.back()">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Voltar
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================== FILTROS ===================== -->
+  <section class="bg-white dark:bg-dk-surface px-6 py-3 flex flex-wrap gap-2 shadow-sm shrink-0 border-b border-gray-200 dark:border-dk-border items-center">
+    <div class="relative w-64">
+      <input type="text" id="fSearch" placeholder="Buscar ID, endereço, inventário..." class="fld w-full pl-8">
+      <svg class="icon absolute left-2.5 top-2.5 text-gray-400" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </div>
+    <select id="fTurno" class="fld"></select>
+    <select id="fImediato" class="fld"></select>
+    <select id="fSetor" class="fld"></select>
+    <input id="fColab" list="dlColab" placeholder="Colaborador..." class="fld w-56">
+    <datalist id="dlColab"></datalist>
+    <select id="fPrio" class="fld">
+      <option value="">Prioridade: todas</option><option value="HIGH">Alta</option><option value="MEDIUM">Média</option><option value="LOW">Baixa</option>
+    </select>
+    <select id="fStatus" class="fld"></select>
+    <select id="fResult" class="fld">
+      <option value="">Resultado: todos</option><option value="CORRETA">Correta</option><option value="INCORRETA">Incorreta</option><option value="NA">Não avaliada</option>
+    </select>
+    <div class="flex items-center gap-1 text-xs text-gray-500 dark:text-dk-textSec">
+      Criação de <input type="date" id="fDe" class="fld"> até <input type="date" id="fAte" class="fld">
+    </div>
+    <label class="flex items-center gap-2 text-xs font-semibold text-gray-600 dark:text-dk-textSec cursor-pointer" title="Se ligado, a fila de pendências usada na avaliação considera apenas tarefas do mesmo setor">
+      <input type="checkbox" id="fSetorQueue" class="accent-[#2D3277]"> Fila por setor
+    </label>
+    <button type="button" onclick="clearFilters()" class="text-xs font-bold text-ml-blue dark:text-dk-blue hover:underline ml-auto">Limpar filtros</button>
+  </section>
+
+  <!-- ===================== KPIs ===================== -->
+  <section id="kpis" class="px-6 pt-4 grid grid-cols-2 md:grid-cols-5 gap-3 shrink-0"></section>
+
+  <!-- ===================== GRID ===================== -->
+  <main class="flex-1 flex overflow-hidden p-6 pt-4">
+    <div class="flex-1 bg-white dark:bg-dk-surface rounded-xl shadow-sm border border-gray-200 dark:border-dk-border flex flex-col overflow-hidden">
+      <div id="gridScroll" class="flex-1 overflow-auto custom-scrollbar">
+        <table class="w-full text-left text-sm whitespace-nowrap">
+          <thead class="sticky top-0 bg-gray-50 dark:bg-dk-surface shadow-sm ring-1 ring-gray-200 dark:ring-dk-border z-10 text-xs text-gray-500 dark:text-dk-textSec uppercase">
+            <tr>
+              <th class="px-4 py-3 sortable" data-sort="id">ID Tarefa</th>
+              <th class="px-4 py-3 sortable" data-sort="tipo">Tipo</th>
+              <th class="px-4 py-3 sortable" data-sort="rank">Prioridade</th>
+              <th class="px-4 py-3 sortable text-right" data-sort="qtd">Qtd</th>
+              <th class="px-4 py-3">Rota (Origem → Putaway → Armazenado)</th>
+              <th class="px-4 py-3 sortable" data-sort="exec">Execução</th>
+              <th class="px-4 py-3 sortable" data-sort="status">Status</th>
+              <th class="px-4 py-3 sortable" data-sort="result">Armazenagem</th>
+            </tr>
+          </thead>
+          <tbody id="history-body" class="divide-y divide-gray-100 dark:divide-dk-border"></tbody>
+        </table>
+      </div>
+      <div class="flex items-center justify-between px-4 py-2 border-t border-gray-200 dark:border-dk-border text-xs text-gray-500 dark:text-dk-textSec">
+        <span id="pageInfo"></span>
+        <div class="flex gap-2">
+          <button type="button" onclick="goPage(-1)" class="px-3 py-1 rounded border border-gray-300 dark:border-dk-border hover:bg-gray-100 dark:hover:bg-dk-border">‹ Anterior</button>
+          <button type="button" onclick="goPage(1)" class="px-3 py-1 rounded border border-gray-300 dark:border-dk-border hover:bg-gray-100 dark:hover:bg-dk-border">Próxima ›</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================== MODAL ===================== -->
+  <div id="modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+    <div class="bg-white dark:bg-dk-surface rounded-xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col border border-gray-200 dark:border-dk-border">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-gray-200 dark:border-dk-border bg-ml-yellow rounded-t-xl">
+        <h3 id="modalTitle" class="font-bold text-ml-dark"></h3>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-white text-ml-blue hover:bg-ml-blue hover:text-white flex items-center justify-center">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modalBody" class="p-5 overflow-auto custom-scrollbar text-sm"></div>
+    </div>
+  </div>
+
+<script>
+/* =====================================================================
+   1. CONSTANTES E UTILITÁRIOS
+   ===================================================================== */
+const PRIO_MAP = { HIGH:'HIGH', ALTA:'HIGH', MEDIUM:'MEDIUM', MEDIA:'MEDIUM', 'MÉDIA':'MEDIUM', LOW:'LOW', BAIXA:'LOW' };
+const PRIO_LABEL = { HIGH:'Alta', MEDIUM:'Média', LOW:'Baixa' };
+const RANK_LABEL = { 1:'Alta · SLA vencido', 2:'Alta · em prazo', 3:'Média · SLA vencido', 4:'Média · em prazo', 5:'Baixa', 6:'Sem prioridade' };
+const STATUS_CLASS = {
+  COMPLETED:  'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/40 dark:text-green-300 dark:border-green-800',
+  PROCESSING: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-800',
+  PENDING:    'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-800',
+  CANCELLED:  'bg-gray-100 text-gray-600 border-gray-200 dark:bg-dk-border dark:text-dk-textSec dark:border-dk-border'
+};
+const PAGE_GROUPS = 15;
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const fmt = d => d ? `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '—';
+const fmtDur = min => { min = Math.round(Math.abs(min)); const h = Math.floor(min/60), m = min%60; return h ? `${h}h ${pad(m)}min` : `${m}min`; };
+const dash = v => (v === null || v === undefined || v === '') ? '—' : esc(v);
+
+function parseBR(s) {
+  if (!s) return null;
+  s = String(s).trim(); if (!s) return null;
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (!m) { const d = new Date(s); return isNaN(d) ? null : d; }
+  let y = +m[3]; if (y < 100) y += 2000;
+  return new Date(y, +m[2]-1, +m[1], +(m[4]||0), +(m[5]||0), +(m[6]||0));
+}
+
+function parseHist(str, ref) {
+  const out = []; if (!str) return out;
+  const re = /([A-Z_]+)\s*\((\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(\d{1,2}):(\d{2})(?::\d{2})?\)/g;
+  const baseY = ref.getFullYear(); let m;
+  while ((m = re.exec(str))) {
+    const y = m[4] ? (+m[4] < 100 ? +m[4] + 2000 : +m[4]) : baseY;
+    const d = new Date(y, +m[3]-1, +m[2], +m[5], +m[6]);
+    if (!m[4]) {
+      const diff = (d - ref) / 864e5;
+      if (diff < -180) d.setFullYear(y+1); else if (diff > 180) d.setFullYear(y-1);
+    }
+    out.push({ s: m[1], t: d });
+  }
+  return out;
+}
+
+function synthEvents(t) {
+  const ev = [];
+  if (t.createdAt) ev.push({ s:'PENDING', t:t.createdAt });
+  if (t.proc) ev.push({ s:'PROCESSING', t:t.proc });
+  if (t.done) ev.push({ s: t.status === 'CANCELLED' ? 'CANCELLED' : 'COMPLETED', t:t.done });
+  return ev.sort((a,b) => a.t - b.t);
+}
+
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, '');
+  const first = text.split(/\r?\n/)[0];
+  const counts = { ';': first.split(';').length, ',': first.split(',').length, '\t': first.split('\t').length };
+  const sep = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i+1] === '"') { cur += '"'; i++; } else q = false; }
+      else cur += c;
+    } else if (c === '"') q = true;
+    else if (c === sep) { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i+1] === '\n') i++;
+      row.push(cur); cur = ''; if (row.some(v => v.trim() !== '')) rows.push(row); row = [];
+    } else cur += c;
+  }
+  row.push(cur); if (row.some(v => v.trim() !== '')) rows.push(row);
+  if (!rows.length) return [];
+  const head = rows.shift().map(h => h.trim().toUpperCase());
+  return rows.map(r => Object.fromEntries(head.map((h,i) => [h, (r[i] ?? '').trim()])));
+}
+
+/* =====================================================================
+   2. CAMADA DE DADOS (normalização)
+   ===================================================================== */
+function normalize(rows) {
+  return rows.map((r, i) => {
+    const g = k => (r[k] ?? '').toString().trim();
+    const created = parseBR(g('SHP_CREATED_DTTM')), pend = parseBR(g('DATA_PENDING'));
+    const t = {
+      raw: r,
+      id: g('SHP_REPOSITION_TRANSFER_ID') || ('L' + (i+1)),
+      wh: g('WAREHOUSE_ID'), destino: g('DESTINO'), tipo: g('TIPO_TAREFA'),
+      prio: PRIO_MAP[g('SHP_PRIORITY').toUpperCase()] || g('SHP_PRIORITY').toUpperCase(),
+      qtd: +g('SHP_QUANTITY_TO_PROCESS') || 0,
+      from: g('ADDRESS_FROM'), pFrom: g('PUTAWAY_ADDRESS_FROM'), pTo: g('PUTAWAY_ADDRESS_TO'),
+      nome: g('PUTAWAY_NOME') || '(Sem colaborador)', turno: g('PUTAWAY_TURNO'),
+      imediato: g('PUTAWAY_IMEDIATO'), setor: g('PUTAWAY_SETOR'),
+      inventory: g('INVENTORY_ID'),
+      status: g('SHP_STATUS').toUpperCase(), histStr: g('HISTORICO_STATUS'),
+      created, pend,
+      proc: parseBR(g('DATA_PROCESSING')), done: parseBR(g('DATA_COMPLETED')),
+      updated: parseBR(g('SHP_LAST_UPDATED_DTTM')), eta: parseBR(g('SHP_ESTIMATED_TIME_TO_COMPLETE')),
+      lastCheck: parseBR(g('ULTIMA_VERIFICACAO')),
+      restante: g('TEMPO_RESTANTE_MINUTOS') === '' ? null : +g('TEMPO_RESTANTE_MINUTOS'),
+      slaEstourado: g('SLA_ESTOURADO').toUpperCase() === 'TRUE'
+    };
+    const c = [created, pend].filter(Boolean);
+    t.createdAt = c.length ? new Date(Math.min(...c)) : null;
+    t.events = parseHist(t.histStr, t.createdAt || t.updated || new Date());
+    if (!t.events.length) t.events = synthEvents(t);
+    t.execAt = t.proc || t.done || (t.events.find(e => e.s === 'PROCESSING' || e.s === 'COMPLETED') || {}).t || null;
+    t.doneAt = t.done || (t.status === 'COMPLETED'
+      ? (([...t.events].reverse().find(e => e.s === 'COMPLETED') || {}).t || t.updated) : null);
+    return t;
+  });
+}
+
+/* =====================================================================
+   3. REGRAS DE NEGÓCIO
+   ===================================================================== */
+function rankAt(t, T) {
+  const venc = !!(t.eta && T && t.eta < T);
+  if (t.prio === 'HIGH')   return venc ? 1 : 2;
+  if (t.prio === 'MEDIUM') return venc ? 3 : 4;
+  if (t.prio === 'LOW')    return 5;
+  return 6;
+}
+
+function statusAt(t, T) {
+  let st = null;
+  for (const e of t.events) if (e.t <= T) st = e.s;
+  if (!st && t.createdAt && t.createdAt <= T) st = 'PENDING';
+  return st;
+}
+
+function evaluateAll(tasks, bySetor) {
+  const key = t => [t.wh, t.destino, bySetor ? t.setor : ''].join('|');
+  const groups = new Map();
+  tasks.forEach(t => { const k = key(t); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); });
+
+  tasks.forEach(t => {
+    const executed = ['COMPLETED', 'PROCESSING'].includes(t.status) && t.execAt;
+    if (!executed) {
+      t.rankExec = null;
+      t.evalr = { res: 'NA', blockers: [], motivo: t.status === 'CANCELLED'
+        ? 'Tarefa cancelada — não entra na avaliação de armazenagem.'
+        : 'Tarefa ainda não executada (pendente) — não avaliada.' };
+      return;
+    }
+    const T = t.execAt;
+    t.rankExec = rankAt(t, T);
+    const blockers = groups.get(key(t))
+      .filter(c => c !== t && c.createdAt && c.createdAt <= T && statusAt(c, T) === 'PENDING')
+      .map(c => ({ c, r: rankAt(c, T), late: c.eta ? Math.round((T - c.eta) / 60000) : null }))
+      .filter(b => b.r < t.rankExec)
+      .sort((a, b) => a.r - b.r || (b.late ?? -1e9) - (a.late ?? -1e9));
+
+    if (!blockers.length) {
+      t.evalr = { res: 'CORRETA', blockers, motivo:
+        `Armazenagem correta: no momento da execução (${fmt(T)}) não havia tarefa de maior prioridade pendente. Tarefa executada: ${RANK_LABEL[t.rankExec]}.` };
+    } else {
+      const cnt = {}; blockers.forEach(b => cnt[b.r] = (cnt[b.r] || 0) + 1);
+      const resumo = Object.keys(cnt).sort().map(r => `${cnt[r]}× ${RANK_LABEL[r]}`).join(', ');
+      t.evalr = { res: 'INCORRETA', blockers, motivo:
+        `Armazenagem incorreta pois havia outra prioridade: existia(m) ${blockers.length} tarefa(s) de maior prioridade pendente(s) (${resumo}) e foi executada uma tarefa ${RANK_LABEL[t.rankExec]}.` };
+    }
+  });
+}
+
+/* =====================================================================
+   4. DADOS DE EXEMPLO
+   ===================================================================== */
+const SAMPLE = (() => {
+  const ref = parseBR('2/10/2026 17:15:00'), D = '2/10/2026 ';
+  const PES = [
+    ['ANA PAULA RIBEIRO', '1° TURNO', 'CARLOS EDUARDO LIMA'],
+    ['BRUNO HENRIQUE COSTA', '2° TURNO', 'MARINA TEIXEIRA SOUZA'],
+    ['CARLA MENDES DUARTE', '3° TURNO', 'RAFAEL OLIVEIRA PINTO'],
+    ['DIEGO ALMEIDA SANTOS', '1° TURNO', 'CARLOS EDUARDO LIMA']
+  ];
+  const T = [
+    ['9000101','BL-2-110-020-00-00','Transfer Dirigido - Palete completo','HIGH',80,0,'PENDING','10:00','11:00','','','PENDING (02/10 10:00)'],
+    ['9000102','BL-2-111-005-00-00','Transfer Dirigido - Palete completo','MEDIUM',60,1,'COMPLETED','09:00','15:00','12:30','12:50','PENDING (02/10 09:00) > PROCESSING (02/10 12:30) > COMPLETED (02/10 12:50)'],
+    ['9000103','BL-2-112-031-00-00','Transfer Dirigido - Palete completo','HIGH',45,2,'COMPLETED','09:00','10:00','10:30','10:45','PENDING (02/10 09:00) > PROCESSING (02/10 10:30) > COMPLETED (02/10 10:45)'],
+    ['9000104','SB-2-001-007-00-00','Transfer Dirigido - Retorno palete','LOW',120,3,'COMPLETED','08:00','12:00','13:00','13:20','PENDING (02/10 08:00) > PROCESSING (02/10 13:00) > COMPLETED (02/10 13:20)'],
+    ['9000105','BL-2-124-024-00-00','Transfer Dirigido - Palete completo','HIGH',54,0,'COMPLETED','10:05','10:10','10:20','10:40','PENDING (02/10 10:05) > PROCESSING (02/10 10:20) > COMPLETED (02/10 10:40)'],
+    ['9000106','SB-2-001-045-00-00','Transfer Dirigido - Coleta Parcial','MEDIUM',131,2,'PROCESSING','14:00','16:00','14:10','','PENDING (02/10 14:00) > PROCESSING (02/10 14:10)'],
+    ['9000107','MU-DEMO-688-7D6','PUT_AWAY','LOW',2,1,'CANCELLED','08:30','12:00','','','PENDING (02/10 08:30) > CANCELLED (02/10 09:30)'],
+    ['9000108','BL-2-105-040-00-00','Transfer Dirigido - Palete completo','HIGH',40,3,'PENDING','13:00','14:00','','','PENDING (02/10 13:00)'],
+    ['9000109','BL-2-126-135-00-00','Transfer Dirigido - Palete completo','MEDIUM',162,0,'COMPLETED','08:00','12:00','08:30','08:50','PENDING (02/10 08:00) > PROCESSING (02/10 08:30) > COMPLETED (02/10 08:50)'],
+    ['9000110','BL-2-118-013-00-00','Transfer Dirigido - Coleta Parcial','MEDIUM',75,1,'COMPLETED','15:00','18:00','15:30','15:50','PENDING (02/10 15:00) > PROCESSING (02/10 15:30) > COMPLETED (02/10 15:50)']
+  ];
+  return T.map(([id, from, tipo, prio, qtd, p, st, cr, eta, pr, dn, hist]) => {
+    const f = h => h ? D + h + ':00' : '';
+    const etaMin = Math.round((parseBR(f(eta)) - ref) / 60000);
+    return {
+      SHP_REPOSITION_TRANSFER_ID: id, WAREHOUSE_ID: 'CD01', ADDRESS_FROM: from, DESTINO: 'MZ3-RepoParcial', TIPO_TAREFA: tipo,
+      SHP_PRIORITY: prio, SHP_CREATED_DTTM: f(cr), SHP_LAST_UPDATED_DTTM: f(dn || pr || cr),
+      SHP_ESTIMATED_TIME_TO_COMPLETE: f(eta), SHP_QUANTITY_TO_PROCESS: String(qtd),
+      TEMPO_RESTANTE_MINUTOS: String(etaMin), SLA_ESTOURADO: etaMin < 0 ? 'TRUE' : 'FALSE',
+      PUTAWAY_ADDRESS_FROM: 'MU-DEMO-' + id.slice(-3), PUTAWAY_ADDRESS_TO: 'MZ-3-1' + id.slice(-2) + '-0' + (10 + qtd % 30) + '-01-01',
+      PUTAWAY_NOME: PES[p][0], PUTAWAY_TURNO: PES[p][1], PUTAWAY_IMEDIATO: PES[p][2], PUTAWAY_SETOR: 'reposition',
+      INVENTORY_ID: 'DEMO' + id.slice(-4), SHP_STATUS: st, HISTORICO_STATUS: hist,
+      DATA_PENDING: f(cr), DATA_PROCESSING: f(pr), DATA_COMPLETED: f(dn), ULTIMA_VERIFICACAO: '2/10/2026 17:15:00'
+    };
+  });
+})();
+
+/* =====================================================================
+   5. ESTADO
+   ===================================================================== */
+let TASKS = [], VIEW = [], page = 1;
+const collapsed = new Set();
+let sortState = { key: 'rank', dir: 1 };
+
+function load(rows) {
+  TASKS = normalize(rows);
+  evaluateAll(TASKS, $('fSetorQueue').checked);
+  collapsed.clear();
+  page = 1;
+  refreshOptions();
+  applyFilters();
+}
+
+/* =====================================================================
+   6. FILTROS (com cascata)
+   ===================================================================== */
+function uniq(arr) { return [...new Set(arr.filter(Boolean))].sort((a,b) => a.localeCompare(b, 'pt-BR')); }
+function fillSelect(sel, label, values) {
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">${label}: todos</option>` + values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  sel.value = values.includes(cur) ? cur : '';
+}
+function refreshOptions() {
+  const turno = $('fTurno').value, setor = $('fSetor').value;
+  fillSelect($('fTurno'), 'Turno', uniq(TASKS.map(t => t.turno)));
+  fillSelect($('fSetor'), 'Setor', uniq(TASKS.map(t => t.setor)));
+  fillSelect($('fImediato'), 'Imediato', uniq(TASKS.filter(t => (!turno || t.turno === turno) && (!setor || t.setor === setor)).map(t => t.imediato)));
+  const imed = $('fImediato').value;
+  $('dlColab').innerHTML = uniq(TASKS.filter(t => (!turno || t.turno === turno) && (!setor || t.setor === setor) && (!imed || t.imediato === imed)).map(t => t.nome))
+    .map(n => `<option value="${esc(n)}">`).join('');
+  fillSelect($('fStatus'), 'Status', uniq(TASKS.map(t => t.status)));
+}
+
+function applyFilters() {
+  const q = $('fSearch').value.trim().toLowerCase();
+  const f = { turno: $('fTurno').value, imed: $('fImediato').value, setor: $('fSetor').value,
+    colab: $('fColab').value.trim().toLowerCase(), prio: $('fPrio').value, status: $('fStatus').value, res: $('fResult').value };
+  const de = $('fDe').value ? new Date($('fDe').value + 'T00:00:00') : null;
+  const ate = $('fAte').value ? new Date($('fAte').value + 'T23:59:59') : null;
+
+  VIEW = TASKS.filter(t =>
+    (!f.turno || t.turno === f.turno) &&
+    (!f.imed || t.imediato === f.imed) &&
+    (!f.setor || t.setor === f.setor) &&
+    (!f.colab || t.nome.toLowerCase().includes(f.colab)) &&
+    (!f.prio || t.prio === f.prio) &&
+    (!f.status || t.status === f.status) &&
+    (!f.res || t.evalr.res === f.res) &&
+    (!de || (t.createdAt && t.createdAt >= de)) &&
+    (!ate || (t.createdAt && t.createdAt <= ate)) &&
+    (!q || [t.id, t.from, t.pFrom, t.pTo, t.inventory, t.tipo, t.status, t.nome].join(' ').toLowerCase().includes(q))
+  );
+  sortView();
+  render();
+}
+
+function clearFilters() {
+  ['fSearch','fColab','fDe','fAte','fTurno','fImediato','fSetor','fPrio','fStatus','fResult'].forEach(id => $(id).value = '');
+  refreshOptions(); page = 1; applyFilters();
+}
+
+/* =====================================================================
+   7. ORDENAÇÃO
+   ===================================================================== */
+const RES_ORDER = { INCORRETA: 0, CORRETA: 1, NA: 2 };
+function sortView() {
+  const { key, dir } = sortState;
+  const val = {
+    id: t => +t.id || t.id, tipo: t => t.tipo, qtd: t => t.qtd, status: t => t.status,
+    exec: t => t.execAt ? t.execAt.getTime() : Infinity, result: t => RES_ORDER[t.evalr.res],
+    rank: t => t.rankExec ?? rankAt(t, t.lastCheck || new Date())
+  }[key];
+  VIEW.sort((a, b) => {
+    const va = val(a), vb = val(b);
+    const c = va < vb ? -1 : va > vb ? 1 : 0;
+    return c ? c * dir : (a.restante ?? 0) - (b.restante ?? 0);
+  });
+}
+
+/* =====================================================================
+   8. RENDERIZAÇÃO
+   ===================================================================== */
+function renderKPIs() {
+  const tot = VIEW.length, ok = VIEW.filter(t => t.evalr.res === 'CORRETA').length,
+        bad = VIEW.filter(t => t.evalr.res === 'INCORRETA').length, na = tot - ok - bad;
+  const pct = ok + bad ? Math.round(ok / (ok + bad) * 100) : 0;
+  const card = (l, v, c) => `<div class="bg-white dark:bg-dk-surface rounded-xl shadow-sm border border-gray-200 dark:border-dk-border px-4 py-2">
+      <div class="text-[11px] uppercase font-bold text-gray-500 dark:text-dk-textSec">${l}</div><div class="text-2xl font-bold ${c}">${v}</div></div>`;
+  $('kpis').innerHTML =
+    card('Tarefas', tot, 'text-ml-blue dark:text-dk-blue') +
+    card('Corretas', ok, 'text-green-600 dark:text-green-400') +
+    card('Incorretas', bad, 'text-red-600 dark:text-red-400') +
+    card('Não avaliadas', na, 'text-gray-500 dark:text-dk-textSec') +
+    card('% Assertividade', pct + '%', pct >= 90 ? 'text-green-600 dark:text-green-400' : pct >= 70 ? 'text-amber-500' : 'text-red-600 dark:text-red-400');
+}
+
+function prioCell(t) {
+  const pc = { HIGH:'bg-red-100 text-red-700 border-red-200 dark:bg-red-900/40 dark:text-red-300 dark:border-red-800',
+               MEDIUM:'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/40 dark:text-yellow-300 dark:border-yellow-800',
+               LOW:'bg-gray-100 text-gray-600 border-gray-200 dark:bg-dk-border dark:text-dk-textSec dark:border-dk-border' }[t.prio] || '';
+  let venc, ref;
+  if (t.execAt) { venc = t.eta && t.eta < t.execAt; ref = 'na execução'; }
+  else { venc = t.slaEstourado || (t.restante !== null && t.restante < 0); ref = 'agora'; }
+  return `<span class="px-2 py-0.5 rounded text-xs font-bold border ${pc}">${esc(PRIO_LABEL[t.prio] || t.prio || '—')}</span>
+    <div class="text-[11px] mt-1 font-semibold ${venc ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}">
+      ${venc ? 'SLA vencido' : 'Em prazo'} <span class="text-gray-400 font-normal">(${ref})</span></div>`;
+}
+
+function statusCell(t) {
+  const sc = STATUS_CLASS[t.status] || 'bg-gray-100 text-gray-700 border-gray-200';
+  const sub = t.status === 'COMPLETED' && t.doneAt ? `Concluída ${fmt(t.doneAt)}`
+            : t.status === 'PROCESSING' && t.proc ? `Iniciada ${fmt(t.proc)}`
+            : t.createdAt ? `Criada ${fmt(t.createdAt)}` : '';
+  return `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${sc}">${dash(t.status)}</span>`
+       + (sub ? `<div class="text-[11px] text-gray-500 dark:text-dk-textSec mt-0.5">${sub}</div>` : '');
+}
+
+function resultCell(t) {
+  const m = {
+    CORRETA:   ['Correta', 'bg-green-50 text-green-700 border-green-300 dark:bg-green-900/30 dark:text-green-300 dark:border-green-800', 'M20 6L9 17l-5-5'],
+    INCORRETA: ['Incorreta', 'bg-red-50 text-red-700 border-red-300 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800', 'M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z'],
+    NA:        ['Não avaliada', 'bg-gray-50 text-gray-500 border-gray-300 dark:bg-dk-border dark:text-dk-textSec dark:border-dk-border', 'M5 12h14']
+  }[t.evalr.res];
+  return `<button type="button" onclick="openResult('${esc(t.id)}')" class="px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 hover:shadow ${m[1]}">
+    <svg class="icon" viewBox="0 0 24 24"><path d="${m[2]}"/></svg>${m[0]}
+    ${t.evalr.res === 'INCORRETA' ? `<span class="ml-1 bg-red-600 text-white rounded-full px-1.5 text-[10px]">${t.evalr.blockers.length}</span>` : ''}</button>`;
+}
+
+function render() {
+  renderKPIs();
+  const tbody = $('history-body');
+  const groups = new Map();
+  VIEW.forEach(t => { if (!groups.has(t.nome)) groups.set(t.nome, []); groups.get(t.nome).push(t); });
+  const names = [...groups.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const pages = Math.max(1, Math.ceil(names.length / PAGE_GROUPS));
+  page = Math.min(Math.max(1, page), pages);
+  const slice = names.slice((page-1) * PAGE_GROUPS, page * PAGE_GROUPS);
+  $('pageInfo').textContent = `${VIEW.length} tarefa(s) · ${names.length} colaborador(es) · página ${page} de ${pages}`;
+
+  if (!VIEW.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-400">Nenhum histórico encontrado.</td></tr>';
+    return;
+  }
+
+  let html = '';
+  slice.forEach(name => {
+    const rows = groups.get(name), f = rows[0];
+    const ok = rows.filter(t => t.evalr.res === 'CORRETA').length, bad = rows.filter(t => t.evalr.res === 'INCORRETA').length;
+    const pct = ok + bad ? Math.round(ok / (ok + bad) * 100) + '%' : '—';
+    const isCol = collapsed.has(name);
+    html += `<tr class="bg-ml-blue/5 dark:bg-dk-bg cursor-pointer" data-group="${esc(name)}">
+      <td colspan="8" class="px-4 py-2">
+        <div class="flex items-center gap-4 flex-wrap text-xs">
+          <svg class="icon text-ml-blue dark:text-dk-blue transition-transform ${isCol ? '-rotate-90' : ''}" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          <span class="font-bold text-sm text-ml-blue dark:text-dk-blue">${esc(name)}</span>
+          <span class="text-gray-500 dark:text-dk-textSec"><b>Turno:</b> ${dash(f.turno)}</span>
+          <span class="text-gray-500 dark:text-dk-textSec"><b>Imediato:</b> ${dash(f.imediato)}</span>
+          <span class="text-gray-500 dark:text-dk-textSec"><b>Setor:</b> ${dash(f.setor)}</span>
+          <span class="ml-auto flex gap-2">
+            <span class="px-2 py-0.5 rounded bg-white dark:bg-dk-surface border border-gray-200 dark:border-dk-border font-bold">${rows.length} tarefas</span>
+            <span class="px-2 py-0.5 rounded bg-green-50 text-green-700 border border-green-200 font-bold">${ok} ok</span>
+            <span class="px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 font-bold">${bad} incorretas</span>
+            <span class="px-2 py-0.5 rounded bg-white dark:bg-dk-surface border border-gray-200 dark:border-dk-border font-bold">${pct}</span>
+          </span>
+        </div>
+      </td></tr>`;
+
+    if (!isCol) {
+      rows.forEach(t => {
+        html += `<tr class="row-hover">
+          <td class="px-4 py-2.5 font-mono text-xs font-semibold"><button type="button" onclick="openTask('${esc(t.id)}')" class="text-ml-blue dark:text-dk-blue hover:underline">${esc(t.id)}</button></td>
+          <td class="px-4 py-2.5 text-xs">${dash(t.tipo)}<div class="text-[11px] text-gray-400 dark:text-dk-textSec">${dash(t.destino)}</div></td>
+          <td class="px-4 py-2.5">${prioCell(t)}</td>
+          <td class="px-4 py-2.5 text-right font-semibold">${t.qtd}</td>
+          <td class="px-4 py-2.5 text-xs font-mono">${dash(t.from)} <span class="text-gray-400">→</span> ${dash(t.pFrom)} <span class="text-gray-400">→</span> <b>${dash(t.pTo)}</b></td>
+          <td class="px-4 py-2.5 text-xs">${t.execAt ? fmt(t.execAt) : '<span class="text-gray-400">—</span>'}</td>
+          <td class="px-4 py-2.5">${statusCell(t)}</td>
+          <td class="px-4 py-2.5">${resultCell(t)}</td>
+        </tr>`;
+      });
+    }
+  });
+  tbody.innerHTML = html;
+}
+
+function goPage(d) {
+  const groups = new Set(VIEW.map(t => t.nome));
+  const pages = Math.max(1, Math.ceil(groups.size / PAGE_GROUPS));
+  page = Math.min(Math.max(1, page + d), pages);
+  render();
+  $('gridScroll').scrollTop = 0;
+}
+
+function renderSortIndicators() {
+  document.querySelectorAll('th.sortable').forEach(th => {
+    const k = th.dataset.sort;
+    th.querySelector('.sort-arr')?.remove();
+    const s = document.createElement('span');
+    s.className = 'sort-arr ml-1 text-[10px]';
+    s.textContent = sortState.key === k ? (sortState.dir === 1 ? '▲' : '▼') : '⇅';
+    s.style.opacity = sortState.key === k ? '1' : '0.35';
+    th.appendChild(s);
+  });
+}
+
+/* =====================================================================
+   9. MODAL DE DETALHES E HISTÓRICO
+   ===================================================================== */
+function showModal(title, bodyHtml) {
+  $('modalTitle').textContent = title;
+  $('modalBody').innerHTML = bodyHtml;
+  $('modal').classList.remove('hidden'); $('modal').classList.add('flex');
+}
+function closeModal() { $('modal').classList.add('hidden'); $('modal').classList.remove('flex'); }
+
+function findTaskById(id) {
+  return TASKS.find(t => String(t.id) === String(id));
+}
+
+function openResult(id) {
+  const t = findTaskById(id);
+  if (!t) return;
+  const { res, blockers, motivo } = t.evalr;
+  const badge = res === 'CORRETA'
+    ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">CORRETA</span>'
+    : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800">INCORRETA</span>';
+  let bHtml = '';
+  if (blockers.length) {
+    const rows = blockers.map(({ c, r, late }) => `
+      <tr class="border-t border-gray-100 dark:border-dk-border">
+        <td class="py-1.5 pr-2 font-mono text-xs font-semibold">${esc(c.id)}</td>
+        <td class="py-1.5 px-2 text-xs">${esc(RANK_LABEL[r])}</td>
+        <td class="py-1.5 px-2 text-xs">${fmt(c.createdAt)}</td>
+        <td class="py-1.5 px-2 text-xs">${late === null ? '—' : late > 0 ? `<span class="text-red-600 font-semibold">+${fmtDur(late)} vencido</span>` : `${fmtDur(late)} restantes`}</td>
+        <td class="py-1.5 pl-2 text-xs">${esc(c.nome)}</td>
+      </tr>`).join('');
+    bHtml = `<div class="mt-4"><div class="text-xs font-bold uppercase text-gray-500 dark:text-dk-textSec mb-2">Tarefas de maior prioridade pendentes em ${fmt(t.execAt)} (${blockers.length})</div>
+      <div class="overflow-x-auto border border-gray-200 dark:border-dk-border rounded-lg"><table class="w-full text-left">
+        <thead class="bg-gray-50 dark:bg-dk-bg text-[11px] uppercase text-gray-500"><tr><th class="py-1.5 pr-2 pl-2">ID</th><th class="py-1.5 px-2">Prioridade</th><th class="py-1.5 px-2">Criada</th><th class="py-1.5 px-2">SLA em ${pad(t.execAt.getHours())}:${pad(t.execAt.getMinutes())}</th><th class="py-1.5 pl-2">Colaborador</th></tr></thead>
+        <tbody>${rows}</tbody></table></div></div>`;
+  }
+  showModal(`Armazenagem · Tarefa ${t.id}`, `
+    <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+      <div>${badge} <span class="text-xs text-gray-500 dark:text-dk-textSec ml-1">Execução: <b>${fmt(t.execAt)}</b></span></div>
+      <div class="text-xs text-gray-500 dark:text-dk-textSec">Colaborador: <b>${esc(t.nome)}</b></div>
+    </div>
+    <p class="p-3 rounded-lg bg-gray-50 dark:bg-dk-bg border border-gray-200 dark:border-dk-border text-sm leading-relaxed">${esc(motivo)}</p>
+    ${bHtml}`);
+}
+
+function openTask(id) {
+  const t = findTaskById(id);
+  if (!t) return;
+  const evHtml = t.events.length
+    ? `<ul class="space-y-1.5">${t.events.map(e => `<li class="flex items-center gap-2 text-xs"><span class="px-2 py-0.5 rounded font-bold bg-gray-100 dark:bg-dk-bg">${esc(e.s)}</span><span class="font-mono">${fmt(e.t)}</span></li>`).join('')}</ul>`
+    : `<div class="text-xs text-gray-400">${dash(t.histStr)}</div>`;
+  const fields = [['Unidade',t.wh],['Destino',t.destino],['Tipo',t.tipo],['Prioridade',PRIO_LABEL[t.prio]||t.prio],['Qtd',t.qtd],
+    ['Colaborador',t.nome],['Turno',t.turno],['Imediato',t.imediato],['Setor',t.setor],['Inventário',t.inventory],
+    ['Origem',t.from],['Putaway de',t.pFrom],['Armazenado para',t.pTo],['Criada',fmt(t.createdAt)],['Iniciada',fmt(t.proc)],['Concluída',fmt(t.doneAt)],['SLA',fmt(t.eta)]];
+  showModal(`Tarefa ${t.id} · ${t.status}`, `
+    <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs mb-4">${fields.map(([k,v]) => `<div class="flex justify-between border-b border-gray-100 dark:border-dk-border py-1"><span class="text-gray-500 dark:text-dk-textSec">${k}</span><span class="font-semibold text-right">${dash(v)}</span></div>`).join('')}</div>
+    <div class="text-xs font-bold uppercase text-gray-500 dark:text-dk-textSec mb-1.5">Histórico de status</div>${evHtml}
+    <div class="mt-4 p-2.5 rounded-lg bg-gray-50 dark:bg-dk-bg text-xs"><b>Avaliação de armazenagem:</b> ${esc(t.evalr.motivo)}</div>`);
+}
+
+/* =====================================================================
+   10. EXPORTAR CSV, IMPORTAR CSV E TEMA
+   ===================================================================== */
+function exportCSV() {
+  const cols = ['ID_TAREFA','COLABORADOR','TURNO','IMEDIATO','SETOR','TIPO','PRIORIDADE','QTD','ORIGEM','PUTAWAY_DE','ARMAZENADO_PARA','STATUS','EXECUCAO','AVALIACAO_ARMAZENAGEM','BLOQUEADORES','MOTIVO'];
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [cols.join(';')].concat(VIEW.map(t => [
+    t.id, t.nome, t.turno, t.imediato, t.setor, t.tipo, PRIO_LABEL[t.prio]||t.prio, t.qtd,
+    t.from, t.pFrom, t.pTo, t.status, t.execAt ? fmt(t.execAt) : '',
+    t.evalr.res, t.evalr.blockers.map(b => b.c.id).join(' '), t.evalr.motivo
+  ].map(q).join(';')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `historico_armazenagem_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+function syncThemeIcons() {
+  const dark = document.documentElement.classList.contains('dark');
+  $('theme-icon-moon').classList.toggle('hidden', dark);
+  $('theme-icon-sun').classList.toggle('hidden', !dark);
+}
+function toggleTheme() {
+  const dark = document.documentElement.classList.toggle('dark');
+  try { localStorage.setItem('radar-tema', dark ? 'dark' : 'light'); } catch (e) {}
+  syncThemeIcons();
+}
+
+/* =====================================================================
+   11. EVENTOS E INICIALIZAÇÃO
+   ===================================================================== */
+syncThemeIcons();
+['fSearch','fColab','fDe','fAte','fPrio','fResult'].forEach(id => $(id).addEventListener('input', () => { page = 1; applyFilters(); }));
+['fTurno','fSetor','fImediato'].forEach(id => $(id).addEventListener('change', () => { refreshOptions(); page = 1; applyFilters(); }));
+$('fStatus').addEventListener('change', () => { page = 1; applyFilters(); });
+$('fSetorQueue').addEventListener('change', () => { evaluateAll(TASKS, $('fSetorQueue').checked); applyFilters(); });
+document.querySelectorAll('th.sortable').forEach(th => th.addEventListener('click', () => {
+  const k = th.dataset.sort;
+  sortState = { key: k, dir: sortState.key === k ? -sortState.dir : 1 };
+  sortView(); renderSortIndicators(); render();
+}));
+$('history-body').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-group]');
+  if (!tr) return;
+  const name = tr.dataset.group;
+  collapsed.has(name) ? collapsed.delete(name) : collapsed.add(name);
+  render();
+});
+$('csvInput').addEventListener('change', e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const rows = parseCSV(String(ev.target?.result || ''));
+    if (rows.length) {
+      load(rows);
+      $('fonteDados').textContent = file.name;
+    }
+  };
+  reader.readAsText(file, 'UTF-8');
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+load(SAMPLE);
+renderSortIndicators();
+</script>
+</body>
+</html>

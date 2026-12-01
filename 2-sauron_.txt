@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sauron · Controle de RF & Rádio – Reposição</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+/* ===== BACKEND SIMULADO (DEMO) — substitui o SDK/planilha reais =====
+   Todos os dados abaixo são FICTÍCIOS e ficam só na memória do navegador. */
+(function () {
+  const p2 = n => String(n).padStart(2, '0');
+  const now = () => { const d = new Date(); return `${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`; };
+  const PESSOAS = [
+    ['1001','9001','ANA PAULA RIBEIRO','1° TURNO','REPOSIÇÃO','CARLOS EDUARDO LIMA'],
+    ['1002','9002','BRUNO HENRIQUE COSTA','1° TURNO','REPOSIÇÃO','CARLOS EDUARDO LIMA'],
+    ['1003','9003','CARLA MENDES DUARTE','2° TURNO','REPOSIÇÃO','MARINA TEIXEIRA SOUZA'],
+    ['1004','9004','DIEGO ALMEIDA SANTOS','2° TURNO','REPOSIÇÃO','MARINA TEIXEIRA SOUZA'],
+    ['1005','9005','ELISA MOREIRA NUNES','2° TURNO','REPOSIÇÃO','MARINA TEIXEIRA SOUZA'],
+    ['1006','9006','FELIPE ANDRADE LOPES','3° TURNO','REPOSIÇÃO','RAFAEL OLIVEIRA PINTO'],
+    ['1007','9007','GABRIELA TEIXEIRA ROCHA','3° TURNO','REPOSIÇÃO','RAFAEL OLIVEIRA PINTO'],
+    ['1008','9008','HUGO PEREIRA MATOS','3° TURNO','REPOSIÇÃO','RAFAEL OLIVEIRA PINTO']
+  ];
+  const equip = [['N DO RF', 'N DO RADIO']];
+  for (let i = 1; i <= 10; i++) equip.push(['RF' + String(i).padStart(3, '0'), 'RD' + String(i).padStart(3, '0')]);
+  const db = {
+    'Extracto hc': [['ID_BADGE','RE_REP','NOME','TURNO','SETOR','IMEDIATO']].concat(PESSOAS),
+    'Rfs do setor': equip,
+    'Lancamentos': [
+      ['DATA','N DO RF','N DO RADIO','IDENTIFICADOR','NOME','TURNO','SETOR','IMEDIATO','STATUS','DEVOLUCAO'],
+      [now(),'RF005','','1003','CARLA MENDES DUARTE','2° TURNO','REPOSIÇÃO','MARINA TEIXEIRA SOUZA','PENDENTE',''],
+      [now(),'','RD003','1005','ELISA MOREIRA NUNES','2° TURNO','REPOSIÇÃO','MARINA TEIXEIRA SOUZA','PENDENTE','']
+    ]
+  };
+  const colNum = s => s.split('').reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0) - 1;
+  const parse = r => { const [sheet, rng = ''] = r.split('!'); const m = rng.match(/^([A-Z]+)(\d+)?/); return { sheet, col: m ? colNum(m[1]) : 0, row: m && m[2] ? +m[2] - 1 : 0 }; };
+  const tab = s => { if (!db[s]) throw new Error('Aba não encontrada: ' + s); return db[s]; };
+  const trim = rows => { const c = rows.map(r => Array.from(r || [])); while (c.length && c[c.length-1].every(v => v === '' || v == null)) c.pop(); return c; };
+  const write = (s, row, col, vals) => { const t = tab(s); vals.forEach((v, i) => { while (t.length <= row + i) t.push([]); v.forEach((x, j) => { t[row + i][col + j] = x; }); }); };
+  const wait = () => new Promise(r => setTimeout(r, 60));
+  window.Grid = {
+    configure() {},
+    sheets: {
+      async get(id, range) { await wait(); return { values: trim(tab(parse(range).sheet)) }; },
+      async set(id, range, values) { await wait(); const q = parse(range); write(q.sheet, q.row, q.col, values); return { ok: true }; },
+      async append(id, range, values) { await wait(); const t = tab(parse(range).sheet); t.length = trim(t).length; values.forEach(v => t.push(v.slice())); return { ok: true }; },
+      async batch(id, ops) { await wait(); ops.forEach(op => { if (op.op === 'set') { const q = parse(op.range); write(q.sheet, q.row, q.col, op.values); } }); return { ok: true }; }
+    }
+  };
+})();
+</script>
+<style>
+  :root {
+    --yellow: #FFE600;
+    --yellow-hover: #F5DC00;
+    --blue: #3483FA;
+    --blue-dark: #2968C8;
+    --navy: #11153B;
+    --navy-mid: #2D3277;
+    --surface: #F4F6FA;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: radial-gradient(circle at top right, #FFFDF0 0%, #F4F6FA 48%, #ECEFF5 100%);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: #111827;
+    -webkit-font-smoothing: antialiased;
+  }
+  .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .text-meli-dark { color: var(--navy-mid); }
+  .bg-meli-blue { background: var(--blue); }
+  .hover-meli-blue:hover { background: var(--blue-dark); }
+
+  .fade-in { animation: fadeIn .32s cubic-bezier(.16,1,.3,1); }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes scaleIn {
+    from { transform: scale(0.92); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  /* Header */
+  #appHeader {
+    background: linear-gradient(90deg, #FFE600 0%, #FFEC3D 100%);
+    box-shadow: 0 4px 20px rgba(17, 21, 59, 0.08);
+  }
+
+  /* Ticker */
+  #letreiro {
+    background: rgba(255, 253, 242, 0.92);
+    backdrop-filter: blur(8px);
+  }
+  .letreiro-trilho {
+    display: flex;
+    width: max-content;
+    animation: letreiroMove 46s linear infinite;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: .05em;
+    transition: color .8s ease;
+  }
+  .letreiro-grupo { display: flex; gap: 56px; padding-right: 56px; white-space: nowrap; }
+  @keyframes letreiroMove { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .letreiro-trilho { animation: none; } }
+
+  /* Mode Switcher */
+  .mode-tab {
+    position: relative;
+    transition: all .25s ease;
+  }
+  .mode-tab-active {
+    background: #FFFFFF;
+    color: #11153B;
+    font-weight: 900;
+    box-shadow: inset 0 -5px 0 var(--yellow);
+  }
+  .mode-tab-inactive {
+    background: #F1F5F9;
+    color: #64748B;
+    font-weight: 700;
+    box-shadow: inset 0 -5px 0 transparent;
+  }
+  .mode-tab-inactive:hover {
+    background: #E2E8F0;
+    color: #334155;
+  }
+
+  /* Step Cards */
+  .step-card {
+    background: #F8FAFC;
+    border: 2px solid #E2E8F0;
+    border-radius: 24px;
+    transition: all .25s cubic-bezier(.16,1,.3,1);
+  }
+  .step-card-active {
+    background: #FFFFFF;
+    border-color: #3483FA;
+    box-shadow: 0 12px 32px -8px rgba(52, 131, 250, 0.22), 0 0 0 4px rgba(52, 131, 250, 0.12);
+    transform: translateY(-2px);
+  }
+  .step-card-done {
+    background: #F0FDF4;
+    border-color: #22C55E;
+    box-shadow: 0 8px 24px -8px rgba(34, 197, 94, 0.2);
+  }
+
+  .scan-input {
+    width: 100%;
+    padding: 16px 18px;
+    background: #FFFFFF;
+    border: 2px solid #CBD5E1;
+    border-radius: 16px;
+    text-align: center;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #11153B;
+    text-transform: uppercase;
+    transition: all .2s ease;
+  }
+  .scan-input::placeholder {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 1.05rem;
+    color: #94A3B8;
+    text-transform: none;
+  }
+  .scan-input:focus {
+    outline: none;
+    border-color: #3483FA;
+    box-shadow: 0 0 0 4px rgba(52, 131, 250, 0.2);
+  }
+
+  /* Toast */
+  #statusMessage.ok {
+    background: linear-gradient(135deg, #16A34A 0%, #22C55E 100%);
+    color: #fff;
+  }
+  #statusMessage.err {
+    background: linear-gradient(135deg, #DC2626 0%, #EF4444 100%);
+    color: #fff;
+  }
+
+  /* Chips */
+  .equip-chip {
+    animation: scaleIn .2s cubic-bezier(.16,1,.3,1);
+  }
+
+  button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- TOP HEADER -->
+<header id="appHeader" class="fixed top-0 inset-x-0 z-40 border-b border-[#E5C300]" style="height:66px">
+  <div class="max-w-6xl mx-auto flex items-center justify-between gap-4 h-full px-4 md:px-8">
+    <div class="flex items-center gap-3.5 min-w-0">
+      <div class="w-11 h-11 rounded-2xl bg-[#11153B] flex items-center justify-center shrink-0 shadow-md" aria-hidden="true">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#FFE600" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/>
+          <path d="M3.3 7.6L12 12.5l8.7-4.9M12 22V12.5"/>
+        </svg>
+      </div>
+      <div class="min-w-0 leading-tight">
+        <div class="flex items-center gap-2">
+          <span class="text-[#11153B] text-lg md:text-xl font-black tracking-tight">Sauron · REPOSIÇÃO</span>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-[#11153B] text-[#FFE600]">RF + Rádio</span>
+        </div>
+        <div class="hidden sm:block text-xs font-medium text-[#11153B]/80">Totem Autônomo · Identificação Inteligente de Equipamentos</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#11153B]/10 text-[#11153B] text-xs font-extrabold shrink-0">
+      <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+      <span>Totem Ativo</span>
+    </div>
+  </div>
+</header>
+
+<!-- TICKER -->
+<div id="letreiro" class="fixed inset-x-0 z-30 flex items-center overflow-hidden border-b border-slate-200/80" style="top:66px;height:34px">
+  <div id="letreiroTrilho" class="letreiro-trilho" style="color:#B38600">
+    <div class="letreiro-grupo">
+      <span>⚠️ ESSE TOTEM É AUTÔNOMO ⚠️</span>
+      <span>🪪 IDENTIFIQUE-SE E BIPE O RF E O RÁDIO NO MESMO CAMPO 📱📻</span>
+      <span>🛡️ MANTENHA O 5S DO SAURON 🛡️</span>
+    </div>
+    <div class="letreiro-grupo" aria-hidden="true">
+      <span>⚠️ ESSE TOTEM É AUTÔNOMO ⚠️</span>
+      <span>🪪 IDENTIFIQUE-SE E BIPE O RF E O RÁDIO NO MESMO CAMPO 📱📻</span>
+      <span>🛡️ MANTENHA O 5S DO SAURON 🛡️</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTAINER -->
+<main id="appMain" class="px-4 md:px-8 pb-12" style="padding-top:116px">
+  <div class="max-w-5xl mx-auto mb-4 px-4 py-3 rounded-2xl bg-white/90 border border-amber-300 text-xs md:text-sm text-slate-700 shadow-sm">
+    <b class="text-[#11153B]">🧪 Modo demonstração · dados fictícios.</b>
+    Crachás: <code>1001</code> a <code>1008</code> · RFs: <code>RF001</code>–<code>RF010</code> · Rádios: <code>RD001</code>–<code>RD010</code>.
+    Pendentes de exemplo: crachá <code>1003</code> (RF005) e <code>1005</code> (RD003). Os dados ficam só na memória e reiniciam ao recarregar.
+  </div>
+
+  <section id="viewLanc" class="w-full">
+    <div id="totem" class="bg-white rounded-3xl shadow-xl border border-slate-200/80 w-full max-w-5xl mx-auto min-h-[72vh] flex flex-col relative overflow-hidden">
+      <div class="absolute -top-24 -right-24 w-96 h-96 bg-[#3483FA]/[0.04] rounded-full pointer-events-none z-0"></div>
+
+      <!-- Mode Tabs -->
+      <div class="grid grid-cols-2 w-full z-10 border-b border-slate-200">
+        <button id="btnTabRetirada" type="button" onclick="switchTab('retirada')" class="mode-tab py-5 md:py-6 text-lg md:text-2xl uppercase tracking-wide flex items-center justify-center gap-3 mode-tab-active">
+          <span>📦</span><span>Nova Retirada</span>
+        </button>
+        <button id="btnTabDevolucao" type="button" onclick="switchTab('devolucao')" class="mode-tab py-5 md:py-6 text-lg md:text-2xl uppercase tracking-wide flex items-center justify-center gap-3 mode-tab-inactive">
+          <span>🔄</span><span>Devolução</span>
+        </button>
+      </div>
+
+      <!-- Content -->
+      <div class="flex-grow p-6 md:p-10 z-10 flex flex-col justify-between relative">
+        <div id="statusMessage" class="hidden fixed top-28 left-1/2 -translate-x-1/2 w-[92%] max-w-2xl px-6 py-4 rounded-2xl shadow-2xl text-center text-lg md:text-xl font-extrabold z-50"></div>
+
+        <div id="bannerPendencia" role="alert" aria-live="assertive" class="hidden fixed top-28 left-1/2 -translate-x-1/2 w-[92%] max-w-2xl px-6 py-5 rounded-2xl shadow-2xl text-left bg-red-600 text-white z-50 border-2 border-red-300">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <div class="text-xl md:text-2xl font-black uppercase flex items-center gap-2">
+                <span>⛔</span><span>Bloqueio de Retirada</span>
+              </div>
+              <div class="text-base md:text-lg mt-1.5 leading-snug">
+                Você não pode pegar este item porque já possui: <span id="pendenciaRfs" class="font-mono-code font-black underline decoration-yellow-300"></span> pendente.
+              </div>
+            </div>
+            <button type="button" onclick="fecharPendencia()" class="text-3xl font-black leading-none px-2 hover:opacity-75" aria-label="Fechar">×</button>
+          </div>
+        </div>
+
+        <!-- ================= PAINEL: NOVA RETIRADA ================= -->
+        <div id="panelRetirada" class="fade-in flex flex-col h-full justify-between gap-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-100">
+            <div>
+              <h1 class="text-2xl md:text-3xl font-black text-[#11153B] tracking-tight">Liberação de Equipamento</h1>
+              <p class="text-sm md:text-base text-slate-500 mt-0.5">Identifique-se e escaneie o <strong class="text-slate-700">RF</strong> e/ou o <strong class="text-slate-700">Rádio</strong> no mesmo campo.</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-extrabold">
+              <span id="pillStep1" class="px-3 py-1.5 rounded-full bg-[#11153B] text-[#FFE600] transition-all">1. Crachá</span>
+              <span class="text-slate-300">→</span>
+              <span id="pillStep2" class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-400 transition-all">2. Equipamentos</span>
+            </div>
+          </div>
+
+          <form id="retiradaForm" class="flex-grow flex flex-col justify-between gap-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
+
+              <!-- PASSO 1: CRACHÁ -->
+              <div id="cardStep1" class="step-card step-card-active p-6 md:p-8 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-4">
+                    <span class="text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-lg bg-[#11153B] text-white">Passo 1 · Colaborador</span>
+                    <span id="badgeStatusCracha" class="text-xs font-bold text-blue-600">Aguardando leitura</span>
+                  </div>
+                  <div id="cracha" class="w-full rounded-2xl p-5 mb-6 border-2 border-[#11153B] shadow-sm relative overflow-hidden" style="background:linear-gradient(145deg, #FFE600 0%, #FFF066 100%)">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-black uppercase tracking-wider text-[#11153B]/75">Colaborador</span>
+                      <span id="crachaBadgeTag" class="font-mono-code text-[11px] font-extrabold px-2 py-0.5 rounded bg-[#11153B]/10 text-[#11153B]">—</span>
+                    </div>
+                    <div id="crachaNome" class="text-xl md:text-2xl font-black text-[#11153B] mt-1 leading-tight line-clamp-2 min-h-[3rem] flex items-center">—</div>
+                    <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-[#11153B]/15 text-xs md:text-sm text-[#11153B]">
+                      <div><span class="font-semibold opacity-75">Turno:</span> <strong id="crachaTurno">—</strong></div>
+                      <div><span class="font-semibold opacity-75">Setor:</span> <strong id="crachaSetor">—</strong></div>
+                      <div class="col-span-2 truncate"><span class="font-semibold opacity-75">Imediato:</span> <strong id="crachaImediato">—</strong></div>
+                    </div>
+
+                    <div id="retPendenciasBox" class="hidden mt-3 pt-3 border-t border-[#11153B]/20">
+                      <div class="text-[11px] font-black uppercase tracking-wider text-red-700 mb-1">Atenção - Em posse:</div>
+                      <div id="retPendenciasTags" class="flex flex-wrap gap-2"></div>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <label for="identificacao" class="block text-sm font-extrabold text-slate-700 uppercase tracking-wide mb-2 text-center">Identificação (Badge / RE)</label>
+                  <input type="text" id="identificacao" placeholder="Bipe o crachá ou RE" autofocus autocomplete="off" class="scan-input">
+                  <div id="buscaInfo" class="text-xs font-semibold text-blue-600 mt-2 h-4 text-center"></div>
+                </div>
+              </div>
+
+              <!-- PASSO 2: EQUIPAMENTO INTELIGENTE -->
+              <div id="cardStep2" class="step-card p-6 md:p-8 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-4">
+                    <span class="text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700" id="tagStep2">Passo 2 · Equipamentos</span>
+                    <span id="badgeStatusEquip" class="text-xs font-bold text-slate-400">Aguardando</span>
+                  </div>
+
+                  <div class="flex justify-center items-center h-36 mb-4" id="dynamicIconArea">
+                    <div id="iconNeutral" class="flex flex-col items-center transition-all duration-300">
+                      <div class="w-24 h-24 rounded-3xl bg-slate-100 border-2 border-dashed border-slate-300 flex items-center justify-center">
+                        <svg class="w-12 h-12 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                          <path d="M4 7V4h3m10 0h3v3M4 17v3h3m10 0h3v-3M7 12h10" stroke-linecap="round"/>
+                        </svg>
+                      </div>
+                      <span class="text-[11px] font-bold uppercase text-slate-400 mt-2 tracking-wider">Aguardando bipagem</span>
+                    </div>
+
+                    <div id="iconRF" class="hidden flex-col items-center" style="animation:scaleIn .25s ease">
+                      <div class="w-24 h-24 rounded-3xl bg-blue-50 border-2 border-blue-400 shadow-md flex items-center justify-center">
+                        <svg class="w-14 h-14" viewBox="0 0 24 24" fill="none" stroke="#11153B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="6" y="2" width="12" height="20" rx="2.5" fill="#11153B"/>
+                          <rect x="7.5" y="4.5" width="9" height="12.5" rx="1" fill="#3483FA" stroke="none"/>
+                          <line x1="3" y1="10.5" x2="21" y2="10.5" stroke="#FFE600" stroke-width="2.5"/>
+                          <circle cx="12" cy="19.2" r="1" fill="#FFE600" stroke="none"/>
+                        </svg>
+                      </div>
+                      <span class="text-xs font-black uppercase text-blue-700 mt-2 tracking-wider">📱 Coletor RF</span>
+                    </div>
+
+                    <div id="iconRadio" class="hidden flex-col items-center" style="animation:scaleIn .25s ease">
+                      <div class="w-24 h-24 rounded-3xl bg-amber-50 border-2 border-amber-400 shadow-md flex items-center justify-center">
+                        <svg class="w-14 h-14" viewBox="0 0 24 24" fill="none" stroke="#11153B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M15.5 1.5v5.5" stroke="#11153B" stroke-width="2.5"/>
+                          <circle cx="15.5" cy="1.8" r="1" fill="#FFE600" stroke="none"/>
+                          <rect x="6.5" y="7" width="11" height="15" rx="2.5" fill="#11153B"/>
+                          <rect x="8.5" y="9.5" width="7" height="4.5" rx="1" fill="#3483FA" stroke="none"/>
+                          <line x1="9" y1="16.5" x2="15" y2="16.5" stroke="#94A3B8" stroke-width="1.5"/>
+                          <line x1="9" y1="19" x2="15" y2="19" stroke="#94A3B8" stroke-width="1.5"/>
+                          <rect x="5" y="10" width="1.5" height="4" rx="0.75" fill="#FFE600" stroke="none"/>
+                        </svg>
+                      </div>
+                      <span class="text-xs font-black uppercase text-amber-700 mt-2 tracking-wider">📻 Rádio Comunicador</span>
+                    </div>
+
+                    <div id="iconDoneBoth" class="hidden flex-col items-center" style="animation:scaleIn .25s ease">
+                      <div class="flex items-center justify-center gap-3">
+                        <div class="w-20 h-20 rounded-2xl bg-blue-50 border-2 border-blue-300 flex items-center justify-center shadow-sm">
+                          <svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="#11153B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="6" y="2" width="12" height="20" rx="2.5" fill="#11153B"/>
+                            <rect x="7.5" y="4.5" width="9" height="12.5" rx="1" fill="#3483FA" stroke="none"/>
+                            <line x1="3" y1="10.5" x2="21" y2="10.5" stroke="#FFE600" stroke-width="2.5"/>
+                          </svg>
+                        </div>
+                        <span class="text-2xl font-black text-emerald-600">+</span>
+                        <div class="w-20 h-20 rounded-2xl bg-amber-50 border-2 border-amber-300 flex items-center justify-center shadow-sm">
+                          <svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="#11153B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M15.5 1.5v5.5" stroke="#11153B" stroke-width="2.5"/>
+                            <rect x="6.5" y="7" width="11" height="15" rx="2.5" fill="#11153B"/>
+                            <rect x="8.5" y="9.5" width="7" height="4.5" rx="1" fill="#3483FA" stroke="none"/>
+                            <rect x="5" y="10" width="1.5" height="4" rx="0.75" fill="#FFE600" stroke="none"/>
+                          </svg>
+                        </div>
+                      </div>
+                      <span class="text-xs font-black uppercase text-emerald-700 mt-2 tracking-wider">Kit Completo (RF + Rádio)</span>
+                    </div>
+                  </div>
+
+                  <div id="chipsArea" class="flex flex-col gap-2 min-h-[58px] mb-3"></div>
+                </div>
+
+                <div>
+                  <label for="equipRetirada" class="block text-sm font-extrabold text-slate-700 uppercase tracking-wide mb-2 text-center">Bipe o RF ou Rádio</label>
+                  <input type="text" id="equipRetirada" placeholder="Bipe aqui" autocomplete="off" class="scan-input">
+                  <div class="text-center mt-2.5 min-h-[20px]">
+                    <span id="hintEquip" class="text-xs font-semibold text-slate-400">O ícone muda automaticamente conforme o cadastro</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+              <button type="button" onclick="limparRetirada(); restaurarFoco();" class="w-full sm:w-auto px-5 py-3.5 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                Limpar / Recomeçar
+              </button>
+              <button type="submit" id="btnSubmitRetirada" disabled
+                class="w-full sm:flex-1 py-4 md:py-5 px-8 rounded-2xl shadow-lg text-xl md:text-2xl font-black text-white bg-meli-blue hover-meli-blue transition duration-200 transform active:scale-[0.99]">
+                Registrar Retirada
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ================= PAINEL: DEVOLUÇÃO ================= -->
+        <div id="panelDevolucao" class="fade-in hidden flex-col h-full justify-between gap-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-100">
+            <div>
+              <h1 class="text-2xl md:text-3xl font-black text-[#11153B] tracking-tight">Devolução de Equipamentos</h1>
+              <p class="text-sm md:text-base text-slate-500 mt-0.5">Identifique-se e bipe qualquer equipamento pendente para dar baixa.</p>
+            </div>
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-extrabold text-blue-800">
+              <span>⚡</span><span>Baixa automática por bipe</span>
+            </div>
+          </div>
+
+          <form id="devolucaoForm" class="flex-grow flex flex-col justify-between gap-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
+
+              <div id="cardDevStep1" class="step-card step-card-active p-6 md:p-8 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-4">
+                    <span class="text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-lg bg-[#11153B] text-white">Passo 1 · Colaborador</span>
+                    <span id="badgeStatusDevCracha" class="text-xs font-bold text-blue-600">Aguardando leitura</span>
+                  </div>
+                  <div id="crachaDevolucao" class="w-full rounded-2xl p-5 mb-5 border-2 border-[#11153B] shadow-sm" style="background:linear-gradient(145deg, #FFE600 0%, #FFF066 100%)">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-black uppercase tracking-wider text-[#11153B]/75">Colaborador</span>
+                      <span id="crachaDevBadgeTag" class="font-mono-code text-xs font-extrabold px-2 py-0.5 rounded bg-[#11153B]/10 text-[#11153B]">—</span>
+                    </div>
+                    <div id="crachaDevNome" class="text-xl md:text-2xl font-black text-[#11153B] mt-1 break-words">—</div>
+                    <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-[#11153B]/15 text-xs md:text-sm text-[#11153B]">
+                      <div><span class="font-semibold opacity-75">Turno:</span> <strong id="crachaDevTurno">—</strong></div>
+                      <div><span class="font-semibold opacity-75">Setor:</span> <strong id="crachaDevSetor">—</strong></div>
+                      <div class="col-span-2 truncate"><span class="font-semibold opacity-75">Imediato:</span> <strong id="crachaDevImediato">—</strong></div>
+                    </div>
+
+                    <div id="devPendenciasBox" class="hidden mt-3 pt-3 border-t border-[#11153B]/20">
+                      <div class="text-[11px] font-black uppercase tracking-wider text-[#11153B]/80 mb-2">Equipamentos em posse:</div>
+                      <div id="devPendenciasTags" class="flex flex-wrap gap-2"></div>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <label for="identificacaoDevolucao" class="block text-sm font-extrabold text-slate-700 uppercase tracking-wide mb-2 text-center">Identificação (Badge / RE)</label>
+                  <input type="text" id="identificacaoDevolucao" placeholder="Bipe o crachá ou RE" autocomplete="off" class="scan-input">
+                  <div id="buscaInfoDevolucao" class="text-xs font-semibold text-blue-600 mt-2 h-4 text-center"></div>
+                </div>
+              </div>
+
+              <div id="cardDevStep2" class="step-card p-6 md:p-8 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-4">
+                    <span class="text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700" id="tagDevStep2">Passo 2 · Devolução</span>
+                    <span id="badgeStatusDevEquip" class="text-xs font-bold text-slate-500">RF ou Rádio</span>
+                  </div>
+
+                  <div class="flex justify-center items-center h-36 my-2">
+                    <div id="devIconNeutral" class="flex items-center justify-center gap-5">
+                      <div class="flex flex-col items-center">
+                        <div class="w-20 h-20 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center">
+                          <svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="#11153B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="6" y="2" width="12" height="20" rx="2.5" fill="#11153B"/>
+                            <rect x="7.5" y="4.5" width="9" height="12.5" rx="1" fill="#3483FA" stroke="none"/>
+                            <line x1="3" y1="10.5" x2="21" y2="10.5" stroke="#FFE600" stroke-width="2.5"/>
+                          </svg>
+                        </div>
+                        <span class="text-xs font-extrabold text-slate-600 mt-1.5">Coletor RF</span>
+                      </div>
+                      <span class="text-xl font-black text-slate-300">ou</span>
+                      <div class="flex flex-col items-center">
+                        <div class="w-20 h-20 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center">
+                          <svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="#11153B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M15.5 1.5v5.5" stroke="#11153B" stroke-width="2.5"/>
+                            <rect x="6.5" y="7" width="11" height="15" rx="2.5" fill="#11153B"/>
+                            <rect x="8.5" y="9.5" width="7" height="4.5" rx="1" fill="#3483FA" stroke="none"/>
+                            <rect x="5" y="10" width="1.5" height="4" rx="0.75" fill="#FFE600" stroke="none"/>
+                          </svg>
+                        </div>
+                        <span class="text-xs font-extrabold text-slate-600 mt-1.5">Rádio HT</span>
+                      </div>
+                    </div>
+
+                    <div id="devIconRF" class="hidden flex-col items-center" style="animation:scaleIn .25s ease">
+                      <div class="w-24 h-24 rounded-3xl bg-blue-50 border-2 border-blue-400 shadow-md flex items-center justify-center">
+                        <svg class="w-14 h-14" viewBox="0 0 24 24" fill="none" stroke="#11153B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="6" y="2" width="12" height="20" rx="2.5" fill="#11153B"/>
+                          <rect x="7.5" y="4.5" width="9" height="12.5" rx="1" fill="#3483FA" stroke="none"/>
+                          <line x1="3" y1="10.5" x2="21" y2="10.5" stroke="#FFE600" stroke-width="2.5"/>
+                        </svg>
+                      </div>
+                      <span class="text-xs font-black uppercase text-blue-700 mt-2 tracking-wider">📱 Baixando Coletor RF</span>
+                    </div>
+
+                    <div id="devIconRadio" class="hidden flex-col items-center" style="animation:scaleIn .25s ease">
+                      <div class="w-24 h-24 rounded-3xl bg-amber-50 border-2 border-amber-400 shadow-md flex items-center justify-center">
+                        <svg class="w-14 h-14" viewBox="0 0 24 24" fill="none" stroke="#11153B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M15.5 1.5v5.5" stroke="#11153B" stroke-width="2.5"/>
+                          <circle cx="15.5" cy="1.8" r="1" fill="#FFE600" stroke="none"/>
+                          <rect x="6.5" y="7" width="11" height="15" rx="2.5" fill="#11153B"/>
+                          <rect x="8.5" y="9.5" width="7" height="4.5" rx="1" fill="#3483FA" stroke="none"/>
+                          <line x1="9" y1="16.5" x2="15" y2="16.5" stroke="#94A3B8" stroke-width="1.5"/>
+                          <line x1="9" y1="19" x2="15" y2="19" stroke="#94A3B8" stroke-width="1.5"/>
+                          <rect x="5" y="10" width="1.5" height="4" rx="0.75" fill="#FFE600" stroke="none"/>
+                        </svg>
+                      </div>
+                      <span class="text-xs font-black uppercase text-amber-700 mt-2 tracking-wider">📻 Baixando Rádio HT</span>
+                    </div>
+                  </div>
+
+                  <div id="devInfoExtra" class="text-center text-xs text-slate-500 min-h-[28px] mb-2">
+                    Bipe o código do equipamento e pressione Enter para registrar a devolução.
+                  </div>
+                </div>
+
+                <div>
+                  <label for="equipDevolucao" class="block text-sm font-extrabold text-slate-700 uppercase tracking-wide mb-2 text-center">Bipe o Equipamento</label>
+                  <input type="text" id="equipDevolucao" placeholder="Bipe o RF ou Rádio" autocomplete="off" class="scan-input">
+                </div>
+              </div>
+
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+              <button type="button" onclick="limparDevolucao(); restaurarFoco();" class="w-full sm:w-auto px-5 py-3.5 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                Limpar / Recomeçar
+              </button>
+              <button type="submit" id="btnSubmitDevolucao"
+                class="w-full sm:flex-1 py-4 md:py-5 px-8 rounded-2xl shadow-lg text-xl md:text-2xl font-black text-white bg-emerald-600 hover:bg-emerald-700 transition duration-200 transform active:scale-[0.99]">
+                Confirmar Devolução
+              </button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const SHEET_ID = 'DEMO_SAURON_REPOSICAO';
+const $ = id => document.getElementById(id);
+const norm = v => String(v ?? '').trim().toUpperCase();
+const p2 = n => String(n).padStart(2, '0');
+const nowBR = () => {
+  const d = new Date();
+  return `${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+};
+
+const state = {
+  tab: 'retirada',
+  pessoas: [],
+  rfs: new Set(),
+  radios: new Set(),
+  retColab: null,
+  retRF: '',
+  retRadio: '',
+  devColab: null,
+  toastTimer: null
+};
+
+function showToast(msg, type = 'ok') {
+  const el = $('statusMessage');
+  clearTimeout(state.toastTimer);
+  el.textContent = msg;
+  el.className = `fixed top-28 left-1/2 -translate-x-1/2 w-[92%] max-w-2xl px-6 py-4 rounded-2xl shadow-2xl text-center text-lg md:text-xl font-extrabold z-50 fade-in ${type}`;
+  state.toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
+}
+
+function abrirPendencia(itens) {
+  $('pendenciaRfs').textContent = itens.join(' e ');
+  $('bannerPendencia').classList.remove('hidden');
+}
+
+function fecharPendencia() {
+  $('bannerPendencia').classList.add('hidden');
+}
+
+async function carregarBase() {
+  const [hcRes, eqRes] = await Promise.all([
+    Grid.sheets.get(SHEET_ID, 'Extracto hc!A:F'),
+    Grid.sheets.get(SHEET_ID, 'Rfs do setor!A:B')
+  ]);
+  state.pessoas = (hcRes.values || []).slice(1).map(r => ({
+    badge: norm(r[0]),
+    re: norm(r[1]),
+    nome: String(r[2] || '').trim(),
+    turno: String(r[3] || '').trim(),
+    setor: String(r[4] || '').trim(),
+    imediato: String(r[5] || '').trim()
+  }));
+  state.rfs.clear();
+  state.radios.clear();
+  (eqRes.values || []).slice(1).forEach(r => {
+    if (r[0]) state.rfs.add(norm(r[0]));
+    if (r[1]) state.radios.add(norm(r[1]));
+  });
+}
+
+async function getLancamentos() {
+  const res = await Grid.sheets.get(SHEET_ID, 'Lancamentos!A:J');
+  return res.values || [];
+}
+
+function buscarColaborador(codigo) {
+  const q = norm(codigo);
+  if (!q) return null;
+  return state.pessoas.find(p => p.badge === q || p.re === q) || null;
+}
+
+function detectarTipoEquipamento(codigo) {
+  const q = norm(codigo);
+  if (!q) return null;
+  if (state.rfs.has(q) || /^RF\d+$/i.test(q)) return 'RF';
+  if (state.radios.has(q) || /^RD\d+$/i.test(q)) return 'RADIO';
+  return null;
+}
+
+async function pendenciasDoColaborador(colab) {
+  if (!colab) return [];
+  const rows = await getLancamentos();
+  const itens = [];
+  rows.slice(1).forEach(r => {
+    const id = norm(r[3]);
+    const st = norm(r[8]);
+    if ((id === colab.badge || id === colab.re) && st === 'PENDENTE') {
+      if (r[1]) itens.push(norm(r[1]));
+      if (r[2]) itens.push(norm(r[2]));
+    }
+  });
+  return itens;
+}
+
+function switchTab(tab) {
+  state.tab = tab;
+  fecharPendencia();
+  const isRet = tab === 'retirada';
+  $('panelRetirada').classList.toggle('hidden', !isRet);
+  $('panelRetirada').classList.toggle('flex', isRet);
+  $('panelDevolucao').classList.toggle('hidden', isRet);
+  $('panelDevolucao').classList.toggle('flex', !isRet);
+
+  $('btnTabRetirada').className = `mode-tab py-5 md:py-6 text-lg md:text-2xl uppercase tracking-wide flex items-center justify-center gap-3 ${isRet ? 'mode-tab-active' : 'mode-tab-inactive'}`;
+  $('btnTabDevolucao').className = `mode-tab py-5 md:py-6 text-lg md:text-2xl uppercase tracking-wide flex items-center justify-center gap-3 ${!isRet ? 'mode-tab-active' : 'mode-tab-inactive'}`;
+  restaurarFoco();
+}
+
+function restaurarFoco() {
+  if (state.tab === 'retirada') {
+    if (!state.retColab) $('identificacao').focus();
+    else $('equipRetirada').focus();
+  } else {
+    if (!state.devColab) $('identificacaoDevolucao').focus();
+    else $('equipDevolucao').focus();
+  }
+}
+
+/* ================= FLUXO: RETIRADA ================= */
+async function selecionarColabRetirada(codigo) {
+  fecharPendencia();
+  const colab = buscarColaborador(codigo);
+  if (!colab) {
+    $('buscaInfo').textContent = 'Colaborador não encontrado.';
+    $('buscaInfo').className = 'text-xs font-bold text-red-600 mt-2 h-4 text-center';
+    showToast('Crachá / RE não localizado na base.', 'err');
+    $('identificacao').select();
+    return;
+  }
+
+  state.retColab = colab;
+  $('crachaBadgeTag').textContent = `Badge ${colab.badge}`;
+  $('crachaNome').textContent = colab.nome;
+  $('crachaTurno').textContent = colab.turno;
+  $('crachaSetor').textContent = colab.setor;
+  $('crachaImediato').textContent = colab.imediato;
+  $('buscaInfo').textContent = 'Identificado com sucesso.';
+  $('buscaInfo').className = 'text-xs font-bold text-emerald-600 mt-2 h-4 text-center';
+
+  $('cardStep1').classList.remove('step-card-active');
+  $('cardStep1').classList.add('step-card-done');
+  $('badgeStatusCracha').textContent = '✓ Identificado';
+  $('badgeStatusCracha').className = 'text-xs font-bold text-emerald-600';
+
+  $('cardStep2').classList.add('step-card-active');
+  $('tagStep2').className = 'text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-lg bg-[#3483FA] text-white';
+  $('badgeStatusEquip').textContent = 'Pronto para bipar';
+  $('badgeStatusEquip').className = 'text-xs font-bold text-blue-600';
+
+  $('pillStep1').className = 'px-3 py-1.5 rounded-full bg-emerald-600 text-white transition-all';
+  $('pillStep2').className = 'px-3 py-1.5 rounded-full bg-[#11153B] text-[#FFE600] transition-all';
+
+  const pends = await pendenciasDoColaborador(colab);
+  if (pends.length) {
+    $('retPendenciasBox').classList.remove('hidden');
+    $('retPendenciasTags').innerHTML = pends.map(p => `<span class="font-mono-code text-xs font-black px-2.5 py-1 rounded-lg bg-red-600 text-white">${p}</span>`).join('');
+    abrirPendencia(pends);
+  } else {
+    $('retPendenciasBox').classList.add('hidden');
+    $('retPendenciasTags').innerHTML = '';
+  }
+
+  $('equipRetirada').focus();
+}
+
+function atualizarVisualRetirada() {
+  const temRF = Boolean(state.retRF);
+  const temRadio = Boolean(state.retRadio);
+
+  $('iconNeutral').classList.toggle('hidden', temRF || temRadio);
+  $('iconRF').classList.toggle('hidden', !(temRF && !temRadio));
+  $('iconRF').classList.toggle('flex', temRF && !temRadio);
+  $('iconRadio').classList.toggle('hidden', !(!temRF && temRadio));
+  $('iconRadio').classList.toggle('flex', !temRF && temRadio);
+  $('iconDoneBoth').classList.toggle('hidden', !(temRF && temRadio));
+  $('iconDoneBoth').classList.toggle('flex', temRF && temRadio);
+
+  const chips = [];
+  if (temRF) {
+    chips.push(`
+      <div class="equip-chip flex items-center justify-between px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900">
+        <span class="text-xs font-black uppercase">📱 Coletor RF · <strong class="font-mono-code text-sm">${state.retRF}</strong></span>
+        <button type="button" onclick="removerEquipRetirada('RF')" class="text-xs font-black text-red-600 hover:underline">Remover</button>
+      </div>`);
+  }
+  if (temRadio) {
+    chips.push(`
+      <div class="equip-chip flex items-center justify-between px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+        <span class="text-xs font-black uppercase">📻 Rádio HT · <strong class="font-mono-code text-sm">${state.retRadio}</strong></span>
+        <button type="button" onclick="removerEquipRetirada('RADIO')" class="text-xs font-black text-red-600 hover:underline">Remover</button>
+      </div>`);
+  }
+  $('chipsArea').innerHTML = chips.join('');
+
+  const pronto = Boolean(state.retColab && (temRF || temRadio));
+  $('btnSubmitRetirada').disabled = !pronto;
+  $('cardStep2').classList.toggle('step-card-done', pronto);
+}
+
+function removerEquipRetirada(tipo) {
+  if (tipo === 'RF') state.retRF = '';
+  if (tipo === 'RADIO') state.retRadio = '';
+  atualizarVisualRetirada();
+  $('equipRetirada').focus();
+}
+
+async function adicionarEquipamentoRetirada(codigo) {
+  if (!state.retColab) {
+    showToast('Bipe primeiro o crachá do colaborador.', 'err');
+    $('identificacao').focus();
+    return;
+  }
+
+  const q = norm(codigo);
+  const tipo = detectarTipoEquipamento(q);
+  if (!tipo) {
+    showToast(`Código "${q}" não reconhecido como RF ou Rádio.`, 'err');
+    return;
+  }
+
+  const pendsColab = await pendenciasDoColaborador(state.retColab);
+  const jaTemMesmoTipo = pendsColab.some(item => detectarTipoEquipamento(item) === tipo);
+  if (jaTemMesmoTipo) {
+    abrirPendencia(pendsColab);
+    showToast(`Colaborador já possui ${tipo} pendente de devolução!`, 'err');
+    return;
+  }
+
+  const rows = await getLancamentos();
+  const emUso = rows.slice(1).find(r => norm(r[8]) === 'PENDENTE' && (norm(r[1]) === q || norm(r[2]) === q));
+  if (emUso) {
+    showToast(`${q} consta como pendente com ${emUso[4]}.`, 'err');
+    return;
+  }
+
+  if (tipo === 'RF') state.retRF = q;
+  if (tipo === 'RADIO') state.retRadio = q;
+  $('hintEquip').textContent = `${tipo === 'RF' ? 'Coletor RF' : 'Rádio HT'} ${q} adicionado!`;
+  $('hintEquip').className = 'text-xs font-bold text-emerald-600';
+  atualizarVisualRetirada();
+}
+
+function limparRetirada() {
+  state.retColab = null;
+  state.retRF = '';
+  state.retRadio = '';
+  fecharPendencia();
+  $('retiradaForm').reset();
+  $('crachaBadgeTag').textContent = '—';
+  $('crachaNome').textContent = '—';
+  $('crachaTurno').textContent = '—';
+  $('crachaSetor').textContent = '—';
+  $('crachaImediato').textContent = '—';
+  $('retPendenciasBox').classList.add('hidden');
+  $('retPendenciasTags').innerHTML = '';
+  $('buscaInfo').textContent = '';
+  $('hintEquip').textContent = 'O ícone muda automaticamente conforme o cadastro';
+  $('hintEquip').className = 'text-xs font-semibold text-slate-400';
+
+  $('cardStep1').className = 'step-card step-card-active p-6 md:p-8 flex flex-col justify-between';
+  $('cardStep2').className = 'step-card p-6 md:p-8 flex flex-col justify-between';
+  $('badgeStatusCracha').textContent = 'Aguardando leitura';
+  $('badgeStatusCracha').className = 'text-xs font-bold text-blue-600';
+  $('tagStep2').className = 'text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700';
+  $('badgeStatusEquip').textContent = 'Aguardando';
+  $('badgeStatusEquip').className = 'text-xs font-bold text-slate-400';
+  $('pillStep1').className = 'px-3 py-1.5 rounded-full bg-[#11153B] text-[#FFE600] transition-all';
+  $('pillStep2').className = 'px-3 py-1.5 rounded-full bg-slate-100 text-slate-400 transition-all';
+  atualizarVisualRetirada();
+}
+
+/* ================= FLUXO: DEVOLUÇÃO ================= */
+async function selecionarColabDevolucao(codigo) {
+  const colab = buscarColaborador(codigo);
+  if (!colab) {
+    $('buscaInfoDevolucao').textContent = 'Colaborador não encontrado.';
+    $('buscaInfoDevolucao').className = 'text-xs font-bold text-red-600 mt-2 h-4 text-center';
+    showToast('Crachá / RE não localizado na base.', 'err');
+    $('identificacaoDevolucao').select();
+    return;
+  }
+
+  state.devColab = colab;
+  $('crachaDevBadgeTag').textContent = `Badge ${colab.badge}`;
+  $('crachaDevNome').textContent = colab.nome;
+  $('crachaDevTurno').textContent = colab.turno;
+  $('crachaDevSetor').textContent = colab.setor;
+  $('crachaDevImediato').textContent = colab.imediato;
+  $('buscaInfoDevolucao').textContent = 'Identificado com sucesso.';
+  $('buscaInfoDevolucao').className = 'text-xs font-bold text-emerald-600 mt-2 h-4 text-center';
+
+  $('cardDevStep1').classList.remove('step-card-active');
+  $('cardDevStep1').classList.add('step-card-done');
+  $('badgeStatusDevCracha').textContent = '✓ Identificado';
+  $('badgeStatusDevCracha').className = 'text-xs font-bold text-emerald-600';
+  $('cardDevStep2').classList.add('step-card-active');
+  $('tagDevStep2').className = 'text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-lg bg-[#3483FA] text-white';
+
+  const pends = await pendenciasDoColaborador(colab);
+  if (pends.length) {
+    $('devPendenciasBox').classList.remove('hidden');
+    $('devPendenciasTags').innerHTML = pends.map(p => `<span class="font-mono-code text-xs font-black px-2.5 py-1 rounded-lg bg-[#11153B] text-[#FFE600]">${p}</span>`).join('');
+  } else {
+    $('devPendenciasBox').classList.remove('hidden');
+    $('devPendenciasTags').innerHTML = '<span class="text-xs font-bold text-emerald-900">Nenhuma pendência em aberto.</span>';
+  }
+
+  $('equipDevolucao').focus();
+}
+
+function atualizarIconeDevolucao(codigo) {
+  const tipo = detectarTipoEquipamento(codigo);
+  $('devIconNeutral').classList.toggle('hidden', Boolean(tipo));
+  $('devIconRF').classList.toggle('hidden', tipo !== 'RF');
+  $('devIconRF').classList.toggle('flex', tipo === 'RF');
+  $('devIconRadio').classList.toggle('hidden', tipo !== 'RADIO');
+  $('devIconRadio').classList.toggle('flex', tipo === 'RADIO');
+}
+
+async function processarDevolucao(codigo) {
+  const q = norm(codigo);
+  if (!q) {
+    showToast('Bipe o código do RF ou Rádio para devolver.', 'err');
+    return;
+  }
+
+  const rows = await getLancamentos();
+  let rowIdx = -1;
+  let colTipo = -1;
+
+  for (let i = 1; i < rows.length; i++) {
+    if (norm(rows[i][8]) !== 'PENDENTE') continue;
+    if (norm(rows[i][1]) === q) { rowIdx = i; colTipo = 1; break; }
+    if (norm(rows[i][2]) === q) { rowIdx = i; colTipo = 2; break; }
+  }
+
+  if (rowIdx < 0) {
+    showToast(`Nenhuma retirada pendente encontrada para ${q}.`, 'err');
+    return;
+  }
+
+  const linha = rows[rowIdx].slice();
+  const donoNome = linha[4];
+  linha[colTipo] = '';
+  const aindaTemOutro = Boolean(norm(linha[1]) || norm(linha[2]));
+
+  if (!aindaTemOutro) {
+    linha[8] = 'DEVOLVIDO';
+    linha[9] = nowBR();
+  }
+
+  await Grid.sheets.set(SHEET_ID, `Lancamentos!A${rowIdx + 1}:J${rowIdx + 1}`, [linha]);
+  showToast(`Devolução de ${q} (${donoNome}) registrada com sucesso!`, 'ok');
+
+  $('equipDevolucao').value = '';
+  atualizarIconeDevolucao('');
+  if (state.devColab) {
+    await selecionarColabDevolucao(state.devColab.badge);
+  }
+  $('equipDevolucao').focus();
+}
+
+function limparDevolucao() {
+  state.devColab = null;
+  $('devolucaoForm').reset();
+  $('crachaDevBadgeTag').textContent = '—';
+  $('crachaDevNome').textContent = '—';
+  $('crachaDevTurno').textContent = '—';
+  $('crachaDevSetor').textContent = '—';
+  $('crachaDevImediato').textContent = '—';
+  $('devPendenciasBox').classList.add('hidden');
+  $('devPendenciasTags').innerHTML = '';
+  $('buscaInfoDevolucao').textContent = '';
+  $('cardDevStep1').className = 'step-card step-card-active p-6 md:p-8 flex flex-col justify-between';
+  $('cardDevStep2').className = 'step-card p-6 md:p-8 flex flex-col justify-between';
+  $('badgeStatusDevCracha').textContent = 'Aguardando leitura';
+  $('badgeStatusDevCracha').className = 'text-xs font-bold text-blue-600';
+  $('tagDevStep2').className = 'text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700';
+  atualizarIconeDevolucao('');
+}
+
+/* ================= LISTENERS ================= */
+$('identificacao').addEventListener('keydown', async e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    await selecionarColabRetirada(e.target.value);
+  }
+});
+
+$('equipRetirada').addEventListener('keydown', async e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const val = e.target.value;
+    e.target.value = '';
+    await adicionarEquipamentoRetirada(val);
+  }
+});
+
+$('retiradaForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!state.retColab || (!state.retRF && !state.retRadio)) return;
+  const c = state.retColab;
+  const novaLinha = [
+    nowBR(),
+    state.retRF,
+    state.retRadio,
+    c.badge,
+    c.nome,
+    c.turno,
+    c.setor,
+    c.imediato,
+    'PENDENTE',
+    ''
+  ];
+  await Grid.sheets.append(SHEET_ID, 'Lancamentos!A:J', [novaLinha]);
+  const itens = [state.retRF, state.retRadio].filter(Boolean).join(' + ');
+  showToast(`Retirada (${itens}) registrada para ${c.nome}!`, 'ok');
+  limparRetirada();
+  restaurarFoco();
+});
+
+$('identificacaoDevolucao').addEventListener('keydown', async e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    await selecionarColabDevolucao(e.target.value);
+  }
+});
+
+$('equipDevolucao').addEventListener('input', e => {
+  atualizarIconeDevolucao(e.target.value);
+});
+
+$('equipDevolucao').addEventListener('keydown', async e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    await processarDevolucao(e.target.value);
+  }
+});
+
+$('devolucaoForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  await processarDevolucao($('equipDevolucao').value);
+});
+
+(async function init() {
+  await carregarBase();
+  restaurarFoco();
+})();
+</script>
+</body>
+</html>

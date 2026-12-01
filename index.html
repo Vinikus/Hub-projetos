@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vinicius Silva — Hub de Dados & Programação</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            canvas: '#0d1117',
+            surface: '#161b22',
+            surfaceHover: '#1f2630',
+            borderSubtle: '#30363d',
+            textPrimary: '#e6edf3',
+            textSecondary: '#8b949e',
+            accentBlue: '#58a6ff',
+            accentGreen: '#3fb950',
+            accentPurple: '#bc8cff',
+            accentAmber: '#d29922',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0d1117;
+      color: #e6edf3;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d1117;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #30363d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #484f58;
+    }
+
+    .glass-nav {
+      background: rgba(13, 17, 23, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    @keyframes welcomeBar {
+      0% { transform: scaleX(0); }
+      100% { transform: scaleX(1); }
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes cardEnter {
+      0% {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-welcome-bar {
+      transform-origin: left center;
+      animation: welcomeBar 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-float-soft {
+      animation: floatSoft 3.2s ease-in-out infinite;
+    }
+
+    .card-animate-in {
+      animation: cardEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .project-card {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.25s ease,
+                  box-shadow 0.28s ease,
+                  background-color 0.25s ease;
+    }
+    .project-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(88, 166, 255, 0.45);
+      box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-backdrop {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-accentBlue/30 selection:text-textPrimary">
+
+  <!-- TELA DE BOAS-VINDAS -->
+  <div id="welcomeOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-canvas/95 backdrop-blur-md px-4 transition-opacity duration-500">
+    <div class="max-w-lg w-full rounded-2xl border border-borderSubtle bg-surface p-7 sm:p-8 shadow-2xl relative overflow-hidden">
+      <div class="pointer-events-none absolute -top-24 -right-24 h-52 w-52 rounded-full bg-accentBlue/10 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-24 -left-24 h-52 w-52 rounded-full bg-accentPurple/10 blur-3xl"></div>
+
+      <div class="relative space-y-5">
+        <div class="flex items-center justify-between">
+          <div class="inline-flex items-center gap-2 rounded-full border border-accentGreen/30 bg-accentGreen/10 px-3 py-1 text-xs font-mono text-accentGreen">
+            <span class="h-2 w-2 rounded-full bg-accentGreen animate-pulse"></span>
+            boas-vindas
+          </div>
+          <button
+            id="skipWelcomeBtn"
+            type="button"
+            class="text-xs font-medium text-textSecondary hover:text-textPrimary transition-colors cursor-pointer"
+          >
+            Entrar agora →
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <div class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-borderSubtle bg-canvas text-accentBlue animate-float-soft mb-1">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-textPrimary">
+            Seja bem-vindo ao Hub de Vinicius Silva
+          </h2>
+          <p class="text-sm text-textSecondary leading-relaxed">
+            Carregando ambiente de projetos em <span class="text-textPrimary font-medium">Análise de Dados</span>, <span class="text-textPrimary font-medium">Automação</span> e <span class="text-textPrimary font-medium">Desenvolvimento</span>.
+          </p>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <div class="h-1.5 w-full rounded-full bg-canvas overflow-hidden border border-borderSubtle/60">
+            <div class="h-full w-full bg-gradient-to-r from-accentBlue via-accentPurple to-accentGreen animate-welcome-bar"></div>
+          </div>
+          <div class="flex justify-between text-[11px] font-mono text-textSecondary">
+            <span>ADS • SQL • Python • Automação</span>
+            <span>Preparando hub...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-30 glass-nav border-b border-borderSubtle">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="#" class="flex items-center gap-2.5 group">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-surface border border-borderSubtle text-accentBlue font-mono text-sm font-semibold group-hover:border-accentBlue/60 transition-colors">
+          &lt;/&gt;
+        </span>
+        <span class="font-semibold tracking-tight text-textPrimary">
+          vinicius<span class="text-textSecondary font-normal">.hub</span>
+        </span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm text-textSecondary">
+        <a href="#projetos" class="hover:text-textPrimary transition-colors">Projetos</a>
+        <a href="#stack" class="hover:text-textPrimary transition-colors">Stack & Formação</a>
+        <a href="https://github.com/Vinikus" target="_blank" rel="noopener noreferrer" class="hover:text-textPrimary transition-colors inline-flex items-center gap-1">
+          GitHub
+          <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H7M17 7v10"/></svg>
+        </a>
+        <a href="https://www.linkedin.com/in/vinicius-silva-93a94737b/" target="_blank" rel="noopener noreferrer" class="hover:text-textPrimary transition-colors inline-flex items-center gap-1">
+          LinkedIn
+          <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H7M17 7v10"/></svg>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <button
+          id="openAddModalBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-surface hover:bg-surfaceHover border border-borderSubtle px-3 py-1.5 text-xs sm:text-sm font-medium text-textPrimary transition-all cursor-pointer active:scale-95"
+          title="Gerar código de um novo projeto para colar no HTML"
+        >
+          <svg class="w-4 h-4 text-accentGreen" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span>Novo Projeto</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1">
+    <!-- Hero Section -->
+    <section class="relative pt-14 pb-12 sm:pt-20 sm:pb-16 px-4 sm:px-6 border-b border-borderSubtle/70">
+      <div class="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-accentBlue/[0.06] via-accentPurple/[0.03] to-transparent"></div>
+
+      <div class="max-w-6xl mx-auto relative">
+        <div class="inline-flex items-center gap-2 rounded-full border border-borderSubtle bg-surface px-3 py-1 text-xs font-mono text-textSecondary mb-6">
+          <span class="h-2 w-2 rounded-full bg-accentGreen"></span>
+          Análise de Dados • Automação • Desenvolvimento
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-textPrimary max-w-3xl leading-[1.15]">
+          Automações, bancos de dados e análises claras para resolver gargalos reais.
+        </h1>
+
+        <p class="mt-5 text-base sm:text-lg text-textSecondary max-w-2xl leading-relaxed">
+          Sou <strong class="text-textPrimary font-semibold">Vinicius Silva</strong>, estudante de <strong class="text-textPrimary font-medium">Análise e Desenvolvimento de Sistemas (ADS)</strong> e profissional de <strong class="text-textPrimary font-medium">Operações Logísticas e Suporte</strong> no Mercado Livre. Este hub reúne os projetos que eu publicar em dados, automações e código.
+        </p>
+
+        <!-- CTAs -->
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <a
+            href="#projetos"
+            class="inline-flex items-center gap-2 rounded-lg bg-accentBlue text-canvas font-semibold px-4 py-2.5 text-sm hover:bg-accentBlue/90 transition-all active:scale-95"
+          >
+            Explorar Projetos
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </a>
+
+          <a
+            href="https://github.com/Vinikus"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 rounded-lg bg-surface hover:bg-surfaceHover border border-borderSubtle text-textPrimary font-medium px-4 py-2.5 text-sm transition-all active:scale-95"
+          >
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+            GitHub
+          </a>
+
+          <a
+            href="https://www.linkedin.com/in/vinicius-silva-93a94737b/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 rounded-lg bg-surface hover:bg-surfaceHover border border-borderSubtle text-textPrimary font-medium px-4 py-2.5 text-sm transition-all active:scale-95"
+          >
+            <svg class="w-4 h-4 text-accentBlue" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+            LinkedIn
+          </a>
+
+          <button
+            id="copyEmailBtn"
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg bg-surface hover:bg-surfaceHover border border-borderSubtle text-textSecondary hover:text-textPrimary font-mono text-xs sm:text-sm px-3.5 py-2.5 transition-all cursor-pointer active:scale-95"
+            title="Copiar e-mail de contato"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span id="copyEmailText">Copiar e-mail</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects Hub Section -->
+    <section id="projetos" class="py-12 sm:py-16 px-4 sm:px-6">
+      <div class="max-w-6xl mx-auto">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div>
+            <h2 class="text-2xl font-bold tracking-tight text-textPrimary">Projetos Publicados</h2>
+            <p class="text-sm text-textSecondary mt-1">
+              Espaço reservado para os seus projetos reais — clique em <strong class="text-textPrimary font-medium">Novo Projeto</strong> para gerar o código e adicionar aqui.
+            </p>
+          </div>
+          <div id="projectCount" class="text-xs font-mono text-textSecondary bg-surface border border-borderSubtle rounded-full px-3 py-1 self-start md:self-auto">
+            0 projetos
+          </div>
+        </div>
+
+        <!-- Filters & Search -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-8">
+          <div id="filterBar" class="flex flex-wrap items-center gap-2">
+            <button data-filter="all" type="button" class="filter-btn active rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-medium bg-accentBlue/15 text-accentBlue border border-accentBlue/40 transition-all cursor-pointer">
+              Todos
+            </button>
+            <button data-filter="Dados & BI" type="button" class="filter-btn rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-medium bg-surface text-textSecondary hover:text-textPrimary border border-borderSubtle transition-all cursor-pointer">
+              Dados & BI
+            </button>
+            <button data-filter="Automação" type="button" class="filter-btn rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-medium bg-surface text-textSecondary hover:text-textPrimary border border-borderSubtle transition-all cursor-pointer">
+              Automação
+            </button>
+            <button data-filter="Programação" type="button" class="filter-btn rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-medium bg-surface text-textSecondary hover:text-textPrimary border border-borderSubtle transition-all cursor-pointer">
+              Programação
+            </button>
+          </div>
+
+          <div class="relative w-full sm:w-72">
+            <svg class="w-4 h-4 text-textSecondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/></svg>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Buscar por tecnologia ou título..."
+              class="w-full rounded-lg bg-surface border border-borderSubtle pl-9 pr-3.5 py-1.5 text-sm text-textPrimary placeholder:text-textSecondary/70 focus:outline-none focus:border-accentBlue transition-colors"
+            />
+          </div>
+        </div>
+
+        <!-- Projects Grid -->
+        <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-16 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50">
+          <div class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-surface border border-borderSubtle text-accentBlue mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          </div>
+          <h3 id="emptyTitle" class="text-base font-semibold text-textPrimary">Nenhum projeto publicado ainda</h3>
+          <p id="emptySubtitle" class="text-sm text-textSecondary mt-1 max-w-md mx-auto">
+            O hub está limpo e pronto para receber seus projetos reais. Clique no botão abaixo para gerar o bloco de código e adicionar em <code class="font-mono text-xs text-accentBlue">PROJECTS_DATA</code>.
+          </p>
+          <button
+            id="emptyActionBtn"
+            type="button"
+            class="mt-5 inline-flex items-center gap-2 rounded-lg bg-accentBlue text-canvas font-semibold px-4 py-2 text-xs sm:text-sm hover:bg-accentBlue/90 transition-all cursor-pointer active:scale-95"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span>Adicionar meu primeiro projeto</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stack & Trajectory Section -->
+    <section id="stack" class="py-12 sm:py-16 px-4 sm:px-6 border-t border-borderSubtle/70 bg-surface/30">
+      <div class="max-w-6xl mx-auto">
+        <div class="mb-8">
+          <h2 class="text-2xl font-bold tracking-tight text-textPrimary">Stack & Formação</h2>
+          <p class="text-sm text-textSecondary mt-1">Ferramentas, linguagens e base acadêmica/profissional do meu perfil.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="rounded-xl border border-borderSubtle bg-surface p-5 transition-colors hover:border-borderSubtle/90">
+            <div class="flex items-center gap-2 text-sm font-semibold text-textPrimary mb-3">
+              <span class="h-2 w-2 rounded-full bg-accentBlue"></span>
+              Dados, BI & Bancos
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textSecondary">SQL</span>
+              <span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textSecondary">Bancos de Dados</span>
+              <span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textSecondary">Google Sheets</span>
+              <span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textSecondary">Looker Studio</span>
+              <span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textSecondary">Power BI</span>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-borderSubtle bg-surface p-5 transition-colors hover:border-borderSubtle/90">
+            <div class="flex items-center gap-2 text-sm font-semibold text-textPrimary mb-3">
+              <span class="h-2 w-2 rounded-full bg-accentGreen"></span>
+              Programação & Automação
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textSecondary">Python</span>
+              <span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textSecondary">Google Apps Script</span>
+              <span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textSecondary">JavaScript</span>
+              <span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textSecondary">Java / POO</span>
+              <span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textSecondary">C#</span>
+              <span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textSecondary">HTML / CSS</span>
+              <span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textSecondary">Git</span>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-borderSubtle bg-surface p-5 transition-colors hover:border-borderSubtle/90">
+            <div class="flex items-center gap-2 text-sm font-semibold text-textPrimary mb-3">
+              <span class="h-2 w-2 rounded-full bg-accentPurple"></span>
+              Formação & Certificações
+            </div>
+            <ul class="space-y-2 text-xs text-textSecondary leading-relaxed">
+              <li><strong class="text-textPrimary font-medium">ADS</strong> — Análise e Desenvolvimento de Sistemas (Certificação intermediária em Programação Web)</li>
+              <li><strong class="text-textPrimary font-medium">Operações & Suporte</strong> — Mercado Livre (automações e visualizações operacionais)</li>
+              <li><strong class="text-textPrimary font-medium">Certificações</strong> — White Belt (Lean) & AI Fluency</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-borderSubtle py-8 px-4 sm:px-6 text-xs text-textSecondary">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+      <p>Vinicius Silva • Hub de Dados & Programação</p>
+      <div class="flex items-center gap-5">
+        <a href="https://github.com/Vinikus" target="_blank" rel="noopener noreferrer" class="hover:text-textPrimary transition-colors">GitHub</a>
+        <a href="https://www.linkedin.com/in/vinicius-silva-93a94737b/" target="_blank" rel="noopener noreferrer" class="hover:text-textPrimary transition-colors">LinkedIn</a>
+        <a href="#projetos" class="hover:text-textPrimary transition-colors">Projetos</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Case Study Modal -->
+  <div id="caseModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm modal-backdrop">
+    <div class="bg-surface border border-borderSubtle rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="sticky top-0 bg-surface/95 backdrop-blur border-b border-borderSubtle px-6 py-4 flex items-start justify-between gap-4">
+        <div>
+          <span id="modalCategory" class="inline-block text-[11px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-accentBlue/15 text-accentBlue border border-accentBlue/30 mb-1.5"></span>
+          <h3 id="modalTitle" class="text-xl font-bold text-textPrimary"></h3>
+        </div>
+        <button id="closeCaseModal" type="button" class="text-textSecondary hover:text-textPrimary p-1 rounded-lg hover:bg-surfaceHover transition-colors cursor-pointer" aria-label="Fechar modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 text-sm leading-relaxed">
+        <p id="modalSummary" class="text-textSecondary"></p>
+
+        <div class="grid grid-cols-1 gap-4">
+          <div class="rounded-xl bg-canvas border border-borderSubtle p-4">
+            <h4 class="text-xs font-mono uppercase tracking-wider text-accentAmber mb-1.5">01. Problema</h4>
+            <p id="modalProblem" class="text-textPrimary/90"></p>
+          </div>
+
+          <div class="rounded-xl bg-canvas border border-borderSubtle p-4">
+            <h4 class="text-xs font-mono uppercase tracking-wider text-accentBlue mb-1.5">02. Solução Técnica</h4>
+            <p id="modalSolution" class="text-textPrimary/90"></p>
+          </div>
+
+          <div class="rounded-xl bg-canvas border border-borderSubtle p-4">
+            <h4 class="text-xs font-mono uppercase tracking-wider text-accentGreen mb-1.5">03. Impacto & Resultado</h4>
+            <p id="modalImpact" class="text-textPrimary/90"></p>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-mono uppercase tracking-wider text-textSecondary mb-2">Tecnologias Utilizadas</h4>
+          <div id="modalTechs" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div id="modalLinks" class="pt-2 flex flex-wrap items-center gap-3 border-t border-borderSubtle"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview Modal -->
+  <div id="previewModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+    <div class="bg-surface border border-borderSubtle rounded-2xl w-full max-w-6xl h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between gap-3 border-b border-borderSubtle px-4 py-3">
+        <div class="min-w-0">
+          <span class="text-[11px] font-mono text-accentGreen">● PRÉVIA AO VIVO</span>
+          <h3 id="previewTitle" class="text-sm sm:text-base font-semibold text-textPrimary truncate"></h3>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="previewOpenTab" href="#" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-surfaceHover hover:bg-borderSubtle text-textPrimary px-3 py-1.5 text-xs font-medium transition-colors">Abrir em nova aba ↗</a>
+          <button id="closePreview" type="button" class="text-textSecondary hover:text-textPrimary p-1.5 rounded-lg hover:bg-surfaceHover transition-colors cursor-pointer" aria-label="Fechar prévia">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="relative flex-1 bg-canvas">
+        <div id="previewLoading" class="absolute inset-0 flex items-center justify-center text-xs font-mono text-textSecondary">Carregando prévia…</div>
+        <iframe id="previewFrame" title="Prévia do projeto" class="relative w-full h-full border-0" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads" referrerpolicy="no-referrer"></iframe>
+      </div>
+      <div class="border-t border-borderSubtle px-4 py-2 text-[11px] text-textSecondary">Prévia com dados fictícios. Se não carregar, use “Abrir em nova aba”.</div>
+    </div>
+  </div>
+
+  <!-- Add Project Code Generator Modal -->
+  <div id="addModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm modal-backdrop">
+    <div class="bg-surface border border-borderSubtle rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="sticky top-0 bg-surface/95 backdrop-blur border-b border-borderSubtle px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-textPrimary">Adicionar Novo Projeto ao Hub</h3>
+          <p class="text-xs text-textSecondary">Preencha os campos para gerar o objeto e colar dentro de <code class="font-mono text-accentBlue">PROJECTS_DATA</code> no HTML.</p>
+        </div>
+        <button id="closeAddModal" type="button" class="text-textSecondary hover:text-textPrimary p-1 rounded-lg hover:bg-surfaceHover transition-colors cursor-pointer" aria-label="Fechar modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="generatorForm" class="p-6 space-y-4 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-textSecondary mb-1">Título do Projeto *</label>
+            <input type="text" id="genTitle" required placeholder="Ex: Automação de Relatórios Operacionais" class="w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-textPrimary focus:outline-none focus:border-accentBlue" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-textSecondary mb-1">Categoria *</label>
+            <select id="genCategory" class="w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-textPrimary focus:outline-none focus:border-accentBlue">
+              <option value="Dados & BI">Dados & BI</option>
+              <option value="Automação">Automação</option>
+              <option value="Programação">Programação</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-textSecondary mb-1">Resumo Curto (aparece no card) *</label>
+          <input type="text" id="genSummary" required placeholder="Ex: Consolida bases e gera painel atualizado automaticamente." class="w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-textPrimary focus:outline-none focus:border-accentBlue" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-textSecondary mb-1">Tecnologias (separadas por vírgula) *</label>
+          <input type="text" id="genTechs" required placeholder="Ex: Python, SQL, Looker Studio" class="w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-textPrimary focus:outline-none focus:border-accentBlue" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-textSecondary mb-1">Problema *</label>
+          <textarea id="genProblem" rows="2" required placeholder="Qual gargalo ou tarefa manual existia?" class="w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-textPrimary focus:outline-none focus:border-accentBlue"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-textSecondary mb-1">Solução Técnica *</label>
+          <textarea id="genSolution" rows="2" required placeholder="Como você construiu, estruturou e automatizou?" class="w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-textPrimary focus:outline-none focus:border-accentBlue"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-textSecondary mb-1">Impacto / Resultado *</label>
+          <input type="text" id="genImpact" required placeholder="Ex: Redução de horas manuais e maior confiabilidade nos dados." class="w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-textPrimary focus:outline-none focus:border-accentBlue" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-textSecondary mb-1">Link do Repositório (GitHub)</label>
+            <input type="url" id="genRepo" placeholder="https://github.com/Vinikus/..." class="w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-textPrimary focus:outline-none focus:border-accentBlue" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-textSecondary mb-1">Link Demo / Dashboard (opcional)</label>
+            <input type="url" id="genDemo" placeholder="https://..." class="w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-textPrimary focus:outline-none focus:border-accentBlue" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="submit" class="rounded-lg bg-accentBlue text-canvas font-semibold px-4 py-2 text-sm hover:bg-accentBlue/90 transition-colors cursor-pointer">
+            Gerar Código
+          </button>
+        </div>
+
+        <div id="generatedOutputWrapper" class="hidden space-y-2 pt-3 border-t border-borderSubtle">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono text-accentGreen">Copie e cole dentro de PROJECTS_DATA:</span>
+            <button id="copyGeneratedCodeBtn" type="button" class="text-xs font-mono text-accentBlue hover:underline cursor-pointer">
+              Copiar código
+            </button>
+          </div>
+          <pre id="generatedCodeBlock" class="rounded-xl bg-canvas border border-borderSubtle p-3.5 text-xs font-mono text-textPrimary overflow-x-auto"></pre>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DADOS DOS PROJETOS
+    //    - "previewUrl" (opcional): página aberta no botão "Visualizar".
+    //      Se não existir, usa "demoUrl".
+    // =========================================================================
+    const PROJECTS_DATA = [
+      {
+        "id": "lost-map",
+        "title": "Lost Map — Localizador de Paletes Perdidos",
+        "category": "Programação",
+        "summary": "Mapa interativo do galpão que mostra onde estão os paletes perdidos, com rota de busca por rua e registro do tratamento de cada caso.",
+        "techs": ["JavaScript", "Node.js", "Express", "Canvas API", "HTML / CSS", "API REST"],
+        "problem": "Localizar paletes perdidos exigia cruzar planilhas de endereços e percorrer o galpão sem uma visão clara de onde estavam as ocorrências.",
+        "solution": "Front-end que desenha a planta do galpão (ruas, posições ímpar/par, blocos e mezanino), destacando posições pendentes, críticas e tratadas, com rota zigue-zague, filtros e formulário de tratamento. Backend Node/Express com API REST; sem API, roda em modo demo com dados fictícios.",
+        "impact": "Visão clara das posições perdidas e do que já foi tratado.",
+        "repoUrl": "https://github.com/Vinikus/lost-map",
+        "demoUrl": "https://vinikus.github.io/lost-map/",
+        "previewUrl": "https://vinikus.github.io/lost-map/"
+      },
+      {
+        "id": "historico-reposition",
+        "title": "Auditoria de Armazenagem por Colaborador",
+        "category": "Dados & BI",
+        "summary": "Painel que avalia se cada tarefa de armazenagem seguiu a ordem correta de prioridade e SLA, com histórico por colaborador.",
+        "techs": ["JavaScript", "Tailwind CSS", "CSV", "HTML / CSS"],
+        "problem": "Era difícil comprovar se as tarefas de reposição estavam sendo executadas na ordem correta de prioridade e SLA, e por quem.",
+        "solution": "Importa o CSV de tarefas, reconstrói a linha do tempo de status e, no momento da execução de cada tarefa, compara prioridade e SLA com as demais pendentes da fila para classificar a armazenagem como correta ou incorreta. Inclui filtros em cascata, KPIs de assertividade, timeline, agrupamento por colaborador e exportação.",
+        "impact": "Assertividade por colaborador, com o motivo de cada erro auditável.",
+        "repoUrl": "https://github.com/Vinikus/Vinicius-hub/tree/main/projetos/historico-reposition",
+        "demoUrl": "projetos/historico-reposition/",
+        "previewUrl": "projetos/historico-reposition/"
+      },
+      {
+        "id": "reposicao-inbound",
+        "title": "Reposição × Inbound — Comparação de Horas",
+        "category": "Dados & BI",
+        "summary": "Dashboard que mostra quanto das horas do inbound é consumido por reposição, semana a semana e dia a dia.",
+        "techs": ["JavaScript", "Chart.js", "PapaParse", "CSV", "HTML / CSS"],
+        "problem": "Medir o peso da reposição sobre as horas do inbound dependia de planilhas e cálculos manuais.",
+        "solution": "Lê o CSV de comparação de horas (localizando a tabela pelos cabeçalhos), gera KPIs, gráfico semanal empilhado, linha do tempo diária, mapa de calor por dia da semana, raio-x da semana e insights automáticos.",
+        "impact": "Visão rápida da tendência e dos picos de reposição ao longo das semanas.",
+        "repoUrl": "https://github.com/Vinikus/Vinicius-hub/tree/main/projetos/reposicao-inbound",
+        "demoUrl": "projetos/reposicao-inbound/",
+        "previewUrl": "projetos/reposicao-inbound/"
+      },
+      {
+        "id": "sauron-rf-radio",
+        "title": "Sauron — Controle de RF & Rádio",
+        "category": "Automação",
+        "summary": "Totem autônomo de retirada e devolução de coletores RF e rádios, operado por leitura de código de barras.",
+        "techs": ["JavaScript", "Tailwind CSS", "API de planilhas", "Web Audio", "Wake Lock"],
+        "problem": "O controle de quem estava com cada RF e rádio dependia de registro manual, sem bloqueio de retirada duplicada.",
+        "solution": "O colaborador bipa o crachá e o equipamento; o sistema identifica se é RF ou rádio pelo cadastro, bloqueia retirada duplicada, registra em planilha e dá baixa na devolução. Na demonstração o backend de planilhas é simulado em memória.",
+        "impact": "Rastreabilidade de quem está com cada equipamento, em tempo real.",
+        "repoUrl": "https://github.com/Vinikus/Vinicius-hub/tree/main/projetos/sauron-rf-radio",
+        "demoUrl": "projetos/sauron-rf-radio/",
+        "previewUrl": "projetos/sauron-rf-radio/"
+      },
+    ];
+
+    // E-mail de contato exibido ao clicar em "Copiar e-mail"
+    const USER_EMAIL = "vinicius.contato@email.com";
+
+    // =========================================================================
+    // 2. TELA DE BOAS-VINDAS
+    // =========================================================================
+    const welcomeOverlay = document.getElementById("welcomeOverlay");
+    const skipWelcomeBtn = document.getElementById("skipWelcomeBtn");
+    let welcomeDismissed = false;
+
+    function dismissWelcome() {
+      if (welcomeDismissed || !welcomeOverlay) return;
+      welcomeDismissed = true;
+      welcomeOverlay.classList.add("opacity-0", "pointer-events-none");
+      setTimeout(() => {
+        welcomeOverlay.style.display = "none";
+      }, 450);
+    }
+
+    if (skipWelcomeBtn) {
+      skipWelcomeBtn.addEventListener("click", dismissWelcome);
+    }
+    setTimeout(dismissWelcome, 2150);
+
+    // =========================================================================
+    // 3. ESTADO E ELEMENTOS DO DOM
+    // =========================================================================
+    let activeCategory = "all";
+    let searchQuery = "";
+
+    const projectsGrid = document.getElementById("projectsGrid");
+    const emptyState = document.getElementById("emptyState");
+    const emptyTitle = document.getElementById("emptyTitle");
+    const emptySubtitle = document.getElementById("emptySubtitle");
+    const emptyActionBtn = document.getElementById("emptyActionBtn");
+    const projectCount = document.getElementById("projectCount");
+    const searchInput = document.getElementById("searchInput");
+    const filterButtons = document.querySelectorAll(".filter-btn");
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function getCategoryBadgeClasses(category) {
+      switch (category) {
+        case "Dados & BI":
+          return "bg-accentBlue/10 text-accentBlue border-accentBlue/30";
+        case "Automação":
+          return "bg-accentGreen/10 text-accentGreen border-accentGreen/30";
+        case "Programação":
+          return "bg-accentPurple/10 text-accentPurple border-accentPurple/30";
+        default:
+          return "bg-surface text-textSecondary border-borderSubtle";
+      }
+    }
+
+    function renderProjects() {
+      const filtered = PROJECTS_DATA.filter((project) => {
+        const matchesCategory = activeCategory === "all" || project.category === activeCategory;
+        const q = searchQuery.trim().toLowerCase();
+        const matchesSearch =
+          !q ||
+          String(project.title || "").toLowerCase().includes(q) ||
+          String(project.summary || "").toLowerCase().includes(q) ||
+          (Array.isArray(project.techs) && project.techs.some((t) => String(t).toLowerCase().includes(q)));
+        return matchesCategory && matchesSearch;
+      });
+
+      const total = filtered.length;
+      projectCount.textContent = `${total} ${total === 1 ? "projeto" : "projetos"}`;
+
+      if (total === 0) {
+        projectsGrid.innerHTML = "";
+        emptyState.classList.remove("hidden");
+
+        if (PROJECTS_DATA.length === 0) {
+          emptyTitle.textContent = "Nenhum projeto publicado ainda";
+          emptySubtitle.innerHTML =
+            'O hub está limpo e pronto para receber seus projetos reais. Clique no botão abaixo para gerar o código e adicionar em <code class="font-mono text-xs text-accentBlue">PROJECTS_DATA</code>.';
+          emptyActionBtn.classList.remove("hidden");
+        } else {
+          emptyTitle.textContent = "Nenhum projeto encontrado com esse filtro";
+          emptySubtitle.textContent = "Tente limpar a busca ou selecionar outra categoria para visualizar seus projetos.";
+          emptyActionBtn.classList.add("hidden");
+        }
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+
+      projectsGrid.innerHTML = filtered
+        .map((project, index) => {
+          const delayMs = Math.min(index * 70, 350);
+          const techsHtml = (project.techs || [])
+            .map(
+              (tech) =>
+                `<span class="rounded-md bg-canvas border border-borderSubtle px-2 py-0.5 text-[11px] font-mono text-textSecondary">${escapeHtml(tech)}</span>`
+            )
+            .join("");
+
+          return `
+            <article
+              style="animation-delay: ${delayMs}ms;"
+              class="card-animate-in project-card rounded-xl border border-borderSubtle bg-surface p-5 flex flex-col justify-between gap-4"
+            >
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="inline-block text-[11px] font-mono px-2.5 py-0.5 rounded-full border ${getCategoryBadgeClasses(project.category)}">
+                    ${escapeHtml(project.category)}
+                  </span>
+                  ${
+                    project.impact
+                      ? `<span class="text-[11px] font-mono text-accentGreen truncate max-w-[55%]" title="${escapeHtml(project.impact)}">↗ ${escapeHtml(project.impact)}</span>`
+                      : ""
+                  }
+                </div>
+
+                <h3 class="text-lg font-semibold text-textPrimary leading-snug">
+                  ${escapeHtml(project.title)}
+                </h3>
+
+                <p class="mt-2 text-sm text-textSecondary leading-relaxed">
+                  ${escapeHtml(project.summary)}
+                </p>
+              </div>
+
+              <div class="space-y-4 pt-2 border-t border-borderSubtle/70">
+                <div class="flex flex-wrap gap-1.5">
+                  ${techsHtml}
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-4">
+                    ${
+                      getPreviewUrl(project)
+                        ? `<button type="button" data-preview="${escapeHtml(project.id)}" class="preview-btn inline-flex items-center gap-1.5 rounded-lg bg-accentBlue text-canvas font-semibold px-3 py-1.5 text-xs sm:text-sm hover:bg-accentBlue/90 transition-all cursor-pointer active:scale-95"><svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Visualizar</button>`
+                        : ""
+                    }
+                    <button
+                      type="button"
+                      data-open-case="${escapeHtml(project.id)}"
+                      class="open-case-btn text-xs sm:text-sm font-medium text-accentBlue hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      Ver estudo de caso
+                      <span aria-hidden="true">→</span>
+                    </button>
+                  </div>
+
+                  <div class="flex items-center gap-3 text-xs font-mono text-textSecondary">
+                    ${
+                      project.repoUrl
+                        ? `<a href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer" class="hover:text-textPrimary transition-colors">Código</a>`
+                        : ""
+                    }
+                    ${
+                      project.demoUrl
+                        ? `<a href="${escapeHtml(project.demoUrl)}" target="_blank" rel="noopener noreferrer" class="hover:text-textPrimary transition-colors">Demo</a>`
+                        : ""
+                    }
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      document.querySelectorAll(".open-case-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-open-case");
+          const found = PROJECTS_DATA.find((p) => String(p.id) === String(id));
+          if (found) openCaseModal(found);
+        });
+      });
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeCategory = btn.getAttribute("data-filter");
+        filterButtons.forEach((b) => {
+          b.classList.remove("active", "bg-accentBlue/15", "text-accentBlue", "border-accentBlue/40");
+          b.classList.add("bg-surface", "text-textSecondary", "border-borderSubtle");
+        });
+        btn.classList.remove("bg-surface", "text-textSecondary", "border-borderSubtle");
+        btn.classList.add("active", "bg-accentBlue/15", "text-accentBlue", "border-accentBlue/40");
+        renderProjects();
+      });
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderProjects();
+    });
+
+    // =========================================================================
+    // 4. MODAL DE ESTUDO DE CASO
+    // =========================================================================
+    const caseModal = document.getElementById("caseModal");
+    const closeCaseModal = document.getElementById("closeCaseModal");
+
+    function openCaseModal(project) {
+      document.getElementById("modalCategory").textContent = project.category || "Projeto";
+      document.getElementById("modalTitle").textContent = project.title || "";
+      document.getElementById("modalSummary").textContent = project.summary || "";
+      document.getElementById("modalProblem").textContent = project.problem || "Não informado.";
+      document.getElementById("modalSolution").textContent = project.solution || "Não informado.";
+      document.getElementById("modalImpact").textContent = project.impact || "Não informado.";
+
+      const modalTechs = document.getElementById("modalTechs");
+      modalTechs.innerHTML = (project.techs || [])
+        .map(
+          (t) =>
+            `<span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textPrimary">${escapeHtml(t)}</span>`
+        )
+        .join("");
+
+      const modalLinks = document.getElementById("modalLinks");
+      const linksArr = [];
+      if (project.repoUrl) {
+        linksArr.push(
+          `<a href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-lg bg-surfaceHover hover:bg-borderSubtle text-textPrimary px-3.5 py-2 text-xs font-medium transition-colors">Ver no GitHub ↗</a>`
+        );
+      }
+      if (project.demoUrl) {
+        linksArr.push(
+          `<a href="${escapeHtml(project.demoUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-lg bg-accentBlue text-canvas font-semibold px-3.5 py-2 text-xs transition-colors hover:bg-accentBlue/90">Abrir Demo / Painel ↗</a>`
+        );
+      }
+      if (getPreviewUrl(project)) {
+        linksArr.unshift(
+          `<button type="button" data-preview-from-modal="${escapeHtml(project.id)}" class="inline-flex items-center gap-1.5 rounded-lg bg-accentGreen/15 text-accentGreen border border-accentGreen/40 hover:bg-accentGreen/25 px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer">▶ Visualizar prévia</button>`
+        );
+      }
+      modalLinks.innerHTML =
+        linksArr.join("") || `<span class="text-xs text-textSecondary">Sem links externos cadastrados.</span>`;
+
+      caseModal.classList.remove("hidden");
+      caseModal.classList.add("flex");
+    }
+
+    function hideCaseModal() {
+      caseModal.classList.add("hidden");
+      caseModal.classList.remove("flex");
+    }
+
+    closeCaseModal.addEventListener("click", hideCaseModal);
+    caseModal.addEventListener("click", (e) => {
+      if (e.target === caseModal) hideCaseModal();
+    });
+
+    // =========================================================================
+    // 5. MODAL GERADOR DE CÓDIGO DE PROJETO
+    // =========================================================================
+    const addModal = document.getElementById("addModal");
+    const openAddModalBtn = document.getElementById("openAddModalBtn");
+    const closeAddModal = document.getElementById("closeAddModal");
+    const generatorForm = document.getElementById("generatorForm");
+    const generatedOutputWrapper = document.getElementById("generatedOutputWrapper");
+    const generatedCodeBlock = document.getElementById("generatedCodeBlock");
+    const copyGeneratedCodeBtn = document.getElementById("copyGeneratedCodeBtn");
+
+    function showAddModal() {
+      addModal.classList.remove("hidden");
+      addModal.classList.add("flex");
+    }
+
+    function hideAddModal() {
+      addModal.classList.add("hidden");
+      addModal.classList.remove("flex");
+    }
+
+    openAddModalBtn.addEventListener("click", showAddModal);
+    if (emptyActionBtn) {
+      emptyActionBtn.addEventListener("click", showAddModal);
+    }
+    closeAddModal.addEventListener("click", hideAddModal);
+    addModal.addEventListener("click", (e) => {
+      if (e.target === addModal) hideAddModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        dismissWelcome();
+        hideCaseModal();
+        hideAddModal();
+      }
+    });
+
+    generatorForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const title = document.getElementById("genTitle").value.trim();
+      const category = document.getElementById("genCategory").value;
+      const summary = document.getElementById("genSummary").value.trim();
+      const techs = document
+        .getElementById("genTechs")
+        .value.split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const problem = document.getElementById("genProblem").value.trim();
+      const solution = document.getElementById("genSolution").value.trim();
+      const impact = document.getElementById("genImpact").value.trim();
+      const repoUrl = document.getElementById("genRepo").value.trim();
+      const demoUrl = document.getElementById("genDemo").value.trim();
+
+      const slugId =
+        title
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)/g, "") || `projeto-${Date.now()}`;
+
+      const obj = {
+        id: slugId,
+        title,
+        category,
+        summary,
+        techs,
+        problem,
+        solution,
+        impact,
+        repoUrl,
+        demoUrl,
+      };
+
+      generatedCodeBlock.textContent = JSON.stringify(obj, null, 2) + ",";
+      generatedOutputWrapper.classList.remove("hidden");
+    });
+
+    copyGeneratedCodeBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(generatedCodeBlock.textContent);
+        copyGeneratedCodeBtn.textContent = "Copiado!";
+        setTimeout(() => {
+          copyGeneratedCodeBtn.textContent = "Copiar código";
+        }, 1800);
+      } catch {
+        copyGeneratedCodeBtn.textContent = "Selecione e copie";
+      }
+    });
+
+    // =========================================================================
+    // 6. COPIAR E-MAIL
+    // =========================================================================
+    const copyEmailBtn = document.getElementById("copyEmailBtn");
+    const copyEmailText = document.getElementById("copyEmailText");
+
+    copyEmailBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(USER_EMAIL);
+        copyEmailText.textContent = "E-mail copiado!";
+        setTimeout(() => {
+          copyEmailText.textContent = "Copiar e-mail";
+        }, 2000);
+      } catch {
+        copyEmailText.textContent = USER_EMAIL;
+      }
+    });
+
+    // =========================================================================
+    // 7. PRÉVIA DO PROJETO (modal com iframe)
+    // =========================================================================
+    const previewModal = document.getElementById("previewModal");
+    const previewFrame = document.getElementById("previewFrame");
+    const previewLoading = document.getElementById("previewLoading");
+    const previewTitle = document.getElementById("previewTitle");
+    const previewOpenTab = document.getElementById("previewOpenTab");
+
+    // Só aceita URLs https:// (evita javascript: e similares)
+    function getPreviewUrl(project) {
+      const url = project && (project.previewUrl || project.demoUrl);
+      return url && (/^https:\/\//i.test(url) || /^(?![a-z][a-z0-9+.-]*:)(?!\/\/)[\w./-]+$/i.test(url)) ? url : "";
+    }
+
+    function openPreview(project) {
+      const url = getPreviewUrl(project);
+      if (!url) return;
+      previewTitle.textContent = project.title || "";
+      previewOpenTab.href = url;
+      previewLoading.classList.remove("hidden");
+      previewFrame.onload = () => previewLoading.classList.add("hidden");
+      previewFrame.src = url;
+      previewModal.classList.remove("hidden");
+      previewModal.classList.add("flex");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closePreview() {
+      previewFrame.onload = null;
+      previewFrame.src = "about:blank";
+      previewModal.classList.add("hidden");
+      previewModal.classList.remove("flex");
+      document.body.style.overflow = "";
+    }
+
+    const findProject = (id) => PROJECTS_DATA.find((p) => String(p.id) === String(id));
+
+    projectsGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-preview]");
+      if (btn) openPreview(findProject(btn.getAttribute("data-preview")));
+    });
+
+    caseModal.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-preview-from-modal]");
+      if (!btn) return;
+      const project = findProject(btn.getAttribute("data-preview-from-modal"));
+      hideCaseModal();
+      openPreview(project);
+    });
+
+    document.getElementById("closePreview").addEventListener("click", closePreview);
+    previewModal.addEventListener("click", (e) => {
+      if (e.target === previewModal) closePreview();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closePreview();
+    });
+
+    // Renderização inicial
+    renderProjects();
+  </script>
+</body>
+</html>
