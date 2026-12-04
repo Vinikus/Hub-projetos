@@ -551,495 +551,795 @@
       </form>
     </div>
   </div>
+  
+<script>
+"use strict";
 
-  <script>
-    // =========================================================================
-    // 1. DADOS DOS PROJETOS
-    //    - "previewUrl" (opcional): página aberta no botão "Visualizar".
-    //      Se não existir, usa "demoUrl".
-    // =========================================================================
-    const PROJECTS_DATA = [
-      {
-        "id": "lost-map",
-        "title": "Lost Map — Localizador de Paletes Perdidos",
-        "category": "Programação",
-        "summary": "Mapa interativo do galpão que mostra onde estão os paletes perdidos, com rota de busca por rua e registro do tratamento de cada caso.",
-        "techs": ["JavaScript", "Node.js", "Express", "Canvas API", "HTML / CSS", "API REST"],
-        "problem": "Localizar paletes perdidos exigia cruzar planilhas de endereços e percorrer o galpão sem uma visão clara de onde estavam as ocorrências.",
-        "solution": "Front-end que desenha a planta do galpão (ruas, posições ímpar/par, blocos e mezanino), destacando posições pendentes, críticas e tratadas, com rota zigue-zague, filtros e formulário de tratamento. Backend Node/Express com API REST; sem API, roda em modo demo com dados fictícios.",
-        "impact": "Visão clara das posições perdidas e do que já foi tratado.",
-        "repoUrl": "https://github.com/Vinikus/lost-map",
-        "demoUrl": "https://vinikus.github.io/lost-map/",
-        "previewUrl": "https://vinikus.github.io/lost-map/"
-      },
-      {
-        "id": "historico-reposition",
-        "title": "Auditoria de Armazenagem por Colaborador",
-        "category": "Dados & BI",
-        "summary": "Painel que avalia se cada tarefa de armazenagem seguiu a ordem correta de prioridade e SLA, com histórico por colaborador.",
-        "techs": ["JavaScript", "Tailwind CSS", "CSV", "HTML / CSS"],
-        "problem": "Era difícil comprovar se as tarefas de reposição estavam sendo executadas na ordem correta de prioridade e SLA, e por quem.",
-        "solution": "Importa o CSV de tarefas, reconstrói a linha do tempo de status e, no momento da execução de cada tarefa, compara prioridade e SLA com as demais pendentes da fila para classificar a armazenagem como correta ou incorreta. Inclui filtros em cascata, KPIs de assertividade, timeline, agrupamento por colaborador e exportação.",
-        "impact": "Assertividade por colaborador, com o motivo de cada erro auditável.",
-        "repoUrl": "https://github.com/Vinikus/Hub-projetos/tree/main/projetos/historico-reposition",
-        "demoUrl": "projetos/historico-reposition/",
-        "previewUrl": "projetos/historico-reposition/"
-      },
-      {
-        "id": "reposicao-inbound",
-        "title": "Reposição × Inbound — Comparação de Horas",
-        "category": "Dados & BI",
-        "summary": "Dashboard que mostra quanto das horas do inbound é consumido por reposição, semana a semana e dia a dia.",
-        "techs": ["JavaScript", "Chart.js", "PapaParse", "CSV", "HTML / CSS"],
-        "problem": "Medir o peso da reposição sobre as horas do inbound dependia de planilhas e cálculos manuais.",
-        "solution": "Lê o CSV de comparação de horas (localizando a tabela pelos cabeçalhos), gera KPIs, gráfico semanal empilhado, linha do tempo diária, mapa de calor por dia da semana, raio-x da semana e insights automáticos.",
-        "impact": "Visão rápida da tendência e dos picos de reposição ao longo das semanas.",
-        "repoUrl": "https://github.com/Vinikus/Hub-projetos/tree/main/projetos/reposicao-inbound",
-        "demoUrl": "projetos/reposicao-inbound/",
-        "previewUrl": "projetos/reposicao-inbound/"
-      },
-      {
-        "id": "sauron-rf-radio",
-        "title": "Sauron — Controle de RF & Rádio",
-        "category": "Automação",
-        "summary": "Totem autônomo de retirada e devolução de coletores RF e rádios, operado por leitura de código de barras.",
-        "techs": ["JavaScript", "Tailwind CSS", "API de planilhas", "Web Audio", "Wake Lock"],
-        "problem": "O controle de quem estava com cada RF e rádio dependia de registro manual, sem bloqueio de retirada duplicada.",
-        "solution": "O colaborador bipa o crachá e o equipamento; o sistema identifica se é RF ou rádio pelo cadastro, bloqueia retirada duplicada, registra em planilha e dá baixa na devolução. Na demonstração o backend de planilhas é simulado em memória.",
-        "impact": "Rastreabilidade de quem está com cada equipamento, em tempo real.",
-        "repoUrl": "https://github.com/Vinikus/Hub-projetos/tree/main/projetos/sauron-rf-radio",
-        "demoUrl": "projetos/sauron-rf-radio/",
-        "previewUrl": "projetos/sauron-rf-radio/"
-      },
-    ];
+// ================================================================
+// 1. DADOS DOS PROJETOS
+// ================================================================
+const PROJECTS_DATA = [
+  {
+    id: "lost-map",
+    title: "Lost Map — Localizador de Paletes Perdidos",
+    category: "Programação",
+    summary: "Mapa interativo do galpão que mostra onde estão os paletes perdidos, com rota de busca por rua e registro do tratamento de cada caso.",
+    techs: ["JavaScript", "Node.js", "Express", "Canvas API", "HTML / CSS", "API REST"],
+    problem: "Localizar paletes perdidos exigia cruzar planilhas de endereços e percorrer o galpão sem uma visão clara de onde estavam as ocorrências.",
+    solution: "Front-end que desenha a planta do galpão (ruas, posições ímpar/par, blocos e mezanino), destacando posições pendentes, críticas e tratadas, com rota zigue-zague, filtros e formulário de tratamento. Backend Node/Express com API REST; sem API, roda em modo demo com dados fictícios.",
+    impact: "Visão clara das posições perdidas e do que já foi tratado.",
+    repoUrl: "https://github.com/Vinikus/Hub-projetos/tree/main/projetos/lost-map",
+    demoUrl: "projetos/lost-map/",
+    previewUrl: "projetos/lost-map/"
+  },
+  {
+    id: "painel-operacional",
+    title: "Painel Operacional — Reposição",
+    category: "Dados & BI",
+    summary: "Dashboard de acompanhamento operacional com indicadores semanais, análise de tarefas, perdas, feedbacks e desempenho por turno.",
+    techs: ["JavaScript", "HTML", "CSS", "CSV", "LocalStorage", "SVG"],
+    problem: "Acompanhar os indicadores de reposição exige consolidar diferentes bases e observar resultados por semana, líder, colaborador e turno.",
+    solution: "Painel interativo com visão de saúde semanal, indicadores, filtros por período, feedbacks, perdas OOT e justificativas, comparação de horas, detalhamento de tarefas e módulo ANS Diário para acompanhar SLA, delays, perdas por ETD e indicadores dos turnos. A versão publicada utiliza dados fictícios gerados no navegador para demonstração.",
+    impact: "Centraliza a leitura dos indicadores e facilita a identificação de desvios, tendências e pontos de atenção da operação. Demonstração com dados simulados, sem conexão com bases operacionais reais.",
+    repoUrl: "https://github.com/Vinikus/Hub-projetos/tree/main/projetos/painel-operacional",
+    demoUrl: "projetos/painel-operacional/",
+    previewUrl: "projetos/painel-operacional/"
+  },
+  {
+    id: "historico-reposition",
+    title: "Auditoria de Armazenagem por Colaborador",
+    category: "Dados & BI",
+    summary: "Painel que avalia se cada tarefa de armazenagem seguiu a ordem correta de prioridade e SLA, com histórico por colaborador.",
+    techs: ["JavaScript", "Tailwind CSS", "CSV", "HTML / CSS"],
+    problem: "Era difícil comprovar se as tarefas de reposição estavam sendo executadas na ordem correta de prioridade e SLA, e por quem.",
+    solution: "Importa o CSV de tarefas, reconstrói a linha do tempo de status e, no momento da execução de cada tarefa, compara prioridade e SLA com as demais pendentes da fila para classificar a armazenagem como correta ou incorreta. Inclui filtros em cascata, KPIs de assertividade, timeline, agrupamento por colaborador e exportação.",
+    impact: "Assertividade por colaborador, com o motivo de cada erro auditável.",
+    repoUrl: "https://github.com/Vinikus/Hub-projetos/tree/main/projetos/historico-reposition",
+    demoUrl: "projetos/historico-reposition/",
+    previewUrl: "projetos/historico-reposition/"
+  },
+  {
+    id: "reposicao-inbound",
+    title: "Reposição × Inbound — Comparação de Horas",
+    category: "Dados & BI",
+    summary: "Dashboard que mostra quanto das horas do inbound é consumido por reposição, semana a semana e dia a dia.",
+    techs: ["JavaScript", "Chart.js", "PapaParse", "CSV", "HTML / CSS"],
+    problem: "Medir o peso da reposição sobre as horas do inbound dependia de planilhas e cálculos manuais.",
+    solution: "Lê o CSV de comparação de horas (localizando a tabela pelos cabeçalhos), gera KPIs, gráfico semanal empilhado, linha do tempo diária, mapa de calor por dia da semana, raio-x da semana e insights automáticos.",
+    impact: "Visão rápida da tendência e dos picos de reposição ao longo das semanas.",
+    repoUrl: "https://github.com/Vinikus/Hub-projetos/tree/main/projetos/reposicao-inbound",
+    demoUrl: "projetos/reposicao-inbound/",
+    previewUrl: "projetos/reposicao-inbound/"
+  },
+  {
+    id: "sauron-rf-radio",
+    title: "Sauron — Controle de RF & Rádio",
+    category: "Automação",
+    summary: "Totem autônomo de retirada e devolução de coletores RF e rádios, operado por leitura de código de barras.",
+    techs: ["JavaScript", "Tailwind CSS", "API de planilhas", "Web Audio", "Wake Lock"],
+    problem: "O controle de quem estava com cada RF e rádio dependia de registro manual, sem bloqueio de retirada duplicada.",
+    solution: "O colaborador bipa o crachá e o equipamento; o sistema identifica se é RF ou rádio pelo cadastro, bloqueia retirada duplicada, registra em planilha e dá baixa na devolução. Na demonstração o backend de planilhas é simulado em memória.",
+    impact: "Rastreabilidade de quem está com cada equipamento, em tempo real.",
+    repoUrl: "https://github.com/Vinikus/Hub-projetos/tree/main/projetos/sauron-rf-radio",
+    demoUrl: "projetos/sauron-rf-radio/",
+    previewUrl: "projetos/sauron-rf-radio/"
+  }
+];
 
-    // E-mail de contato exibido ao clicar em "Copiar e-mail"
-    const USER_EMAIL = "vinicius.contato@email.com";
+const USER_EMAIL = "vp5119649@gmail.com";
 
-    // =========================================================================
-    // 2. TELA DE BOAS-VINDAS
-    // =========================================================================
-    const welcomeOverlay = document.getElementById("welcomeOverlay");
-    const skipWelcomeBtn = document.getElementById("skipWelcomeBtn");
-    let welcomeDismissed = false;
+// ================================================================
+// 2. UTILITÁRIOS
+// ================================================================
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
 
-    function dismissWelcome() {
-      if (welcomeDismissed || !welcomeOverlay) return;
-      welcomeDismissed = true;
-      welcomeOverlay.classList.add("opacity-0", "pointer-events-none");
-      setTimeout(() => {
-        welcomeOverlay.style.display = "none";
-      }, 450);
+function safeUrl(value) {
+  if (typeof value !== "string") return "";
+
+  const url = value.trim();
+  if (!url) return "";
+
+  // URLs externas: somente HTTPS.
+  if (/^https:\/\//i.test(url)) {
+    try {
+      const parsed = new URL(url);
+      return parsed.protocol === "https:" ? parsed.href : "";
+    } catch {
+      return "";
+    }
+  }
+
+  // Bloqueia protocolos, caminhos absolutos e caminhos de rede.
+  if (
+    url.startsWith("/") ||
+    url.startsWith("\\") ||
+    url.startsWith("//") ||
+    url.includes("\\") ||
+    /^[a-z][a-z0-9+.-]*:/i.test(url)
+  ) {
+    return "";
+  }
+
+  // Bloqueia tentativas de sair da pasta do site.
+  let decodedPath;
+
+  try {
+    decodedPath = decodeURIComponent(url.split(/[?#]/)[0]);
+  } catch {
+    return "";
+  }
+
+  if (
+    decodedPath.split("/").some(part => part === "..") ||
+    decodedPath.includes("\\")
+  ) {
+    return "";
+  }
+
+  // Aceita caminhos relativos internos.
+  if (!/^[a-zA-Z0-9._~!$&'()*+,;=@%/?#-]+$/.test(url)) {
+    return "";
+  }
+
+  return url;
+}
+
+function getPreviewUrl(project) {
+  if (!project) return "";
+  return safeUrl(project.previewUrl || project.demoUrl);
+}
+
+function getCategoryBadgeClasses(category) {
+  switch (category) {
+    case "Dados & BI":
+      return "bg-accentBlue/10 text-accentBlue border-accentBlue/30";
+    case "Automação":
+      return "bg-accentGreen/10 text-accentGreen border-accentGreen/30";
+    case "Programação":
+      return "bg-accentPurple/10 text-accentPurple border-accentPurple/30";
+    default:
+      return "bg-surface text-textSecondary border-borderSubtle";
+  }
+}
+
+function findProject(id) {
+  return PROJECTS_DATA.find(project => String(project.id) === String(id));
+}
+
+// ================================================================
+// 3. CONTROLE DE ROLAGEM DOS MODAIS
+// ================================================================
+const modalIds = ["caseModal", "previewModal", "addModal"];
+
+function updateBodyScroll() {
+  const hasOpenModal = modalIds.some(id => {
+    const modal = document.getElementById(id);
+    return modal && !modal.classList.contains("hidden");
+  });
+
+  document.body.style.overflow = hasOpenModal ? "hidden" : "";
+}
+
+// ================================================================
+// 4. TELA DE BOAS-VINDAS
+// ================================================================
+const welcomeOverlay = document.getElementById("welcomeOverlay");
+const skipWelcomeBtn = document.getElementById("skipWelcomeBtn");
+
+let welcomeDismissed = false;
+
+function dismissWelcome() {
+  if (welcomeDismissed || !welcomeOverlay) return;
+
+  welcomeDismissed = true;
+  welcomeOverlay.classList.add("opacity-0", "pointer-events-none");
+
+  setTimeout(() => {
+    welcomeOverlay.style.display = "none";
+  }, 450);
+}
+
+skipWelcomeBtn?.addEventListener("click", dismissWelcome);
+setTimeout(dismissWelcome, 2150);
+
+// ================================================================
+// 5. ELEMENTOS E ESTADO
+// ================================================================
+let activeCategory = "all";
+let searchQuery = "";
+
+const projectsGrid = document.getElementById("projectsGrid");
+const emptyState = document.getElementById("emptyState");
+const emptyTitle = document.getElementById("emptyTitle");
+const emptySubtitle = document.getElementById("emptySubtitle");
+const emptyActionBtn = document.getElementById("emptyActionBtn");
+const projectCount = document.getElementById("projectCount");
+const searchInput = document.getElementById("searchInput");
+const filterButtons = document.querySelectorAll(".filter-btn");
+
+// ================================================================
+// 6. RENDERIZAÇÃO DOS PROJETOS
+// ================================================================
+function renderProjects() {
+  const query = searchQuery.trim().toLocaleLowerCase("pt-BR");
+
+  const filtered = PROJECTS_DATA.filter(project => {
+    const matchesCategory =
+      activeCategory === "all" ||
+      project.category === activeCategory;
+
+    const searchableContent = [
+      project.title,
+      project.summary,
+      project.problem,
+      project.solution,
+      project.impact,
+      ...(Array.isArray(project.techs) ? project.techs : [])
+    ]
+      .join(" ")
+      .toLocaleLowerCase("pt-BR");
+
+    return matchesCategory &&
+      (!query || searchableContent.includes(query));
+  });
+
+  const total = filtered.length;
+
+  projectCount.textContent =
+    `${total} ${total === 1 ? "projeto" : "projetos"}`;
+
+  if (!total) {
+    projectsGrid.innerHTML = "";
+    emptyState.classList.remove("hidden");
+
+    if (PROJECTS_DATA.length === 0) {
+      emptyTitle.textContent = "Nenhum projeto publicado ainda";
+      emptySubtitle.innerHTML =
+        'O hub está limpo e pronto para receber seus projetos reais. Clique no botão abaixo para gerar o código e adicionar em <code class="font-mono text-xs text-accentBlue">PROJECTS_DATA</code>.';
+
+      emptyActionBtn.classList.remove("hidden");
+    } else {
+      emptyTitle.textContent =
+        "Nenhum projeto encontrado com esse filtro";
+
+      emptySubtitle.textContent =
+        "Tente limpar a busca ou selecionar outra categoria para visualizar seus projetos.";
+
+      emptyActionBtn.classList.add("hidden");
     }
 
-    if (skipWelcomeBtn) {
-      skipWelcomeBtn.addEventListener("click", dismissWelcome);
-    }
-    setTimeout(dismissWelcome, 2150);
+    return;
+  }
 
-    // =========================================================================
-    // 3. ESTADO E ELEMENTOS DO DOM
-    // =========================================================================
-    let activeCategory = "all";
-    let searchQuery = "";
+  emptyState.classList.add("hidden");
 
-    const projectsGrid = document.getElementById("projectsGrid");
-    const emptyState = document.getElementById("emptyState");
-    const emptyTitle = document.getElementById("emptyTitle");
-    const emptySubtitle = document.getElementById("emptySubtitle");
-    const emptyActionBtn = document.getElementById("emptyActionBtn");
-    const projectCount = document.getElementById("projectCount");
-    const searchInput = document.getElementById("searchInput");
-    const filterButtons = document.querySelectorAll(".filter-btn");
+  projectsGrid.innerHTML = filtered.map((project, index) => {
+    const delayMs = Math.min(index * 70, 350);
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-    }
+    const techsHtml = (project.techs || [])
+      .map(tech =>
+        `<span class="rounded-md bg-canvas border border-borderSubtle px-2 py-0.5 text-[11px] font-mono text-textSecondary">${escapeHtml(tech)}</span>`
+      )
+      .join("");
 
-    function getCategoryBadgeClasses(category) {
-      switch (category) {
-        case "Dados & BI":
-          return "bg-accentBlue/10 text-accentBlue border-accentBlue/30";
-        case "Automação":
-          return "bg-accentGreen/10 text-accentGreen border-accentGreen/30";
-        case "Programação":
-          return "bg-accentPurple/10 text-accentPurple border-accentPurple/30";
-        default:
-          return "bg-surface text-textSecondary border-borderSubtle";
-      }
-    }
+    const previewUrl = getPreviewUrl(project);
+    const repoUrl = safeUrl(project.repoUrl);
+    const demoUrl = safeUrl(project.demoUrl);
 
-    function renderProjects() {
-      const filtered = PROJECTS_DATA.filter((project) => {
-        const matchesCategory = activeCategory === "all" || project.category === activeCategory;
-        const q = searchQuery.trim().toLowerCase();
-        const matchesSearch =
-          !q ||
-          String(project.title || "").toLowerCase().includes(q) ||
-          String(project.summary || "").toLowerCase().includes(q) ||
-          (Array.isArray(project.techs) && project.techs.some((t) => String(t).toLowerCase().includes(q)));
-        return matchesCategory && matchesSearch;
-      });
+    return `
+      <article
+        style="animation-delay: ${delayMs}ms;"
+        class="card-animate-in project-card rounded-xl border border-borderSubtle bg-surface p-5 flex flex-col justify-between gap-4"
+      >
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="inline-block text-[11px] font-mono px-2.5 py-0.5 rounded-full border ${getCategoryBadgeClasses(project.category)}">
+              ${escapeHtml(project.category)}
+            </span>
 
-      const total = filtered.length;
-      projectCount.textContent = `${total} ${total === 1 ? "projeto" : "projetos"}`;
+            ${
+              project.impact
+                ? `<span class="text-[11px] font-mono text-accentGreen truncate max-w-[55%]" title="${escapeHtml(project.impact)}">↗ ${escapeHtml(project.impact)}</span>`
+                : ""
+            }
+          </div>
 
-      if (total === 0) {
-        projectsGrid.innerHTML = "";
-        emptyState.classList.remove("hidden");
+          <h3 class="text-lg font-semibold text-textPrimary leading-snug">
+            ${escapeHtml(project.title)}
+          </h3>
 
-        if (PROJECTS_DATA.length === 0) {
-          emptyTitle.textContent = "Nenhum projeto publicado ainda";
-          emptySubtitle.innerHTML =
-            'O hub está limpo e pronto para receber seus projetos reais. Clique no botão abaixo para gerar o código e adicionar em <code class="font-mono text-xs text-accentBlue">PROJECTS_DATA</code>.';
-          emptyActionBtn.classList.remove("hidden");
-        } else {
-          emptyTitle.textContent = "Nenhum projeto encontrado com esse filtro";
-          emptySubtitle.textContent = "Tente limpar a busca ou selecionar outra categoria para visualizar seus projetos.";
-          emptyActionBtn.classList.add("hidden");
-        }
-        return;
-      }
+          <p class="mt-2 text-sm text-textSecondary leading-relaxed">
+            ${escapeHtml(project.summary)}
+          </p>
+        </div>
 
-      emptyState.classList.add("hidden");
+        <div class="space-y-4 pt-2 border-t border-borderSubtle/70">
+          <div class="flex flex-wrap gap-1.5">${techsHtml}</div>
 
-      projectsGrid.innerHTML = filtered
-        .map((project, index) => {
-          const delayMs = Math.min(index * 70, 350);
-          const techsHtml = (project.techs || [])
-            .map(
-              (tech) =>
-                `<span class="rounded-md bg-canvas border border-borderSubtle px-2 py-0.5 text-[11px] font-mono text-textSecondary">${escapeHtml(tech)}</span>`
-            )
-            .join("");
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-4">
+              ${
+                previewUrl
+                  ? `<button type="button" data-preview="${escapeHtml(project.id)}" class="preview-btn inline-flex items-center gap-1.5 rounded-lg bg-accentBlue text-canvas font-semibold px-3 py-1.5 text-xs sm:text-sm hover:bg-accentBlue/90 transition-all cursor-pointer active:scale-95"><svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Visualizar</button>`
+                  : ""
+              }
 
-          return `
-            <article
-              style="animation-delay: ${delayMs}ms;"
-              class="card-animate-in project-card rounded-xl border border-borderSubtle bg-surface p-5 flex flex-col justify-between gap-4"
-            >
-              <div>
-                <div class="flex items-center justify-between gap-2 mb-3">
-                  <span class="inline-block text-[11px] font-mono px-2.5 py-0.5 rounded-full border ${getCategoryBadgeClasses(project.category)}">
-                    ${escapeHtml(project.category)}
-                  </span>
-                  ${
-                    project.impact
-                      ? `<span class="text-[11px] font-mono text-accentGreen truncate max-w-[55%]" title="${escapeHtml(project.impact)}">↗ ${escapeHtml(project.impact)}</span>`
-                      : ""
-                  }
-                </div>
+              <button
+                type="button"
+                data-open-case="${escapeHtml(project.id)}"
+                class="open-case-btn text-xs sm:text-sm font-medium text-accentBlue hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                Ver estudo de caso <span aria-hidden="true">→</span>
+              </button>
+            </div>
 
-                <h3 class="text-lg font-semibold text-textPrimary leading-snug">
-                  ${escapeHtml(project.title)}
-                </h3>
+            <div class="flex items-center gap-3 text-xs font-mono text-textSecondary">
+              ${
+                repoUrl
+                  ? `<a href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener noreferrer" class="hover:text-textPrimary transition-colors">Código</a>`
+                  : ""
+              }
 
-                <p class="mt-2 text-sm text-textSecondary leading-relaxed">
-                  ${escapeHtml(project.summary)}
-                </p>
-              </div>
+              ${
+                demoUrl
+                  ? `<a href="${escapeHtml(demoUrl)}" target="_blank" rel="noopener noreferrer" class="hover:text-textPrimary transition-colors">Demo</a>`
+                  : ""
+              }
+            </div>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
 
-              <div class="space-y-4 pt-2 border-t border-borderSubtle/70">
-                <div class="flex flex-wrap gap-1.5">
-                  ${techsHtml}
-                </div>
+// ================================================================
+// 7. FILTROS E BUSCA
+// ================================================================
+filterButtons.forEach(button => {
+  button.addEventListener("click", () => {
+    activeCategory = button.getAttribute("data-filter") || "all";
 
-                <div class="flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-4">
-                    ${
-                      getPreviewUrl(project)
-                        ? `<button type="button" data-preview="${escapeHtml(project.id)}" class="preview-btn inline-flex items-center gap-1.5 rounded-lg bg-accentBlue text-canvas font-semibold px-3 py-1.5 text-xs sm:text-sm hover:bg-accentBlue/90 transition-all cursor-pointer active:scale-95"><svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Visualizar</button>`
-                        : ""
-                    }
-                    <button
-                      type="button"
-                      data-open-case="${escapeHtml(project.id)}"
-                      class="open-case-btn text-xs sm:text-sm font-medium text-accentBlue hover:underline inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      Ver estudo de caso
-                      <span aria-hidden="true">→</span>
-                    </button>
-                  </div>
+    filterButtons.forEach(item => {
+      item.classList.remove(
+        "active",
+        "bg-accentBlue/15",
+        "text-accentBlue",
+        "border-accentBlue/40"
+      );
 
-                  <div class="flex items-center gap-3 text-xs font-mono text-textSecondary">
-                    ${
-                      project.repoUrl
-                        ? `<a href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer" class="hover:text-textPrimary transition-colors">Código</a>`
-                        : ""
-                    }
-                    ${
-                      project.demoUrl
-                        ? `<a href="${escapeHtml(project.demoUrl)}" target="_blank" rel="noopener noreferrer" class="hover:text-textPrimary transition-colors">Demo</a>`
-                        : ""
-                    }
-                  </div>
-                </div>
-              </div>
-            </article>
-          `;
-        })
-        .join("");
-
-      document.querySelectorAll(".open-case-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const id = btn.getAttribute("data-open-case");
-          const found = PROJECTS_DATA.find((p) => String(p.id) === String(id));
-          if (found) openCaseModal(found);
-        });
-      });
-    }
-
-    filterButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeCategory = btn.getAttribute("data-filter");
-        filterButtons.forEach((b) => {
-          b.classList.remove("active", "bg-accentBlue/15", "text-accentBlue", "border-accentBlue/40");
-          b.classList.add("bg-surface", "text-textSecondary", "border-borderSubtle");
-        });
-        btn.classList.remove("bg-surface", "text-textSecondary", "border-borderSubtle");
-        btn.classList.add("active", "bg-accentBlue/15", "text-accentBlue", "border-accentBlue/40");
-        renderProjects();
-      });
+      item.classList.add(
+        "bg-surface",
+        "text-textSecondary",
+        "border-borderSubtle"
+      );
     });
 
-    searchInput.addEventListener("input", (e) => {
-      searchQuery = e.target.value;
-      renderProjects();
-    });
+    button.classList.remove(
+      "bg-surface",
+      "text-textSecondary",
+      "border-borderSubtle"
+    );
 
-    // =========================================================================
-    // 4. MODAL DE ESTUDO DE CASO
-    // =========================================================================
-    const caseModal = document.getElementById("caseModal");
-    const closeCaseModal = document.getElementById("closeCaseModal");
+    button.classList.add(
+      "active",
+      "bg-accentBlue/15",
+      "text-accentBlue",
+      "border-accentBlue/40"
+    );
 
-    function openCaseModal(project) {
-      document.getElementById("modalCategory").textContent = project.category || "Projeto";
-      document.getElementById("modalTitle").textContent = project.title || "";
-      document.getElementById("modalSummary").textContent = project.summary || "";
-      document.getElementById("modalProblem").textContent = project.problem || "Não informado.";
-      document.getElementById("modalSolution").textContent = project.solution || "Não informado.";
-      document.getElementById("modalImpact").textContent = project.impact || "Não informado.";
-
-      const modalTechs = document.getElementById("modalTechs");
-      modalTechs.innerHTML = (project.techs || [])
-        .map(
-          (t) =>
-            `<span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textPrimary">${escapeHtml(t)}</span>`
-        )
-        .join("");
-
-      const modalLinks = document.getElementById("modalLinks");
-      const linksArr = [];
-      if (project.repoUrl) {
-        linksArr.push(
-          `<a href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-lg bg-surfaceHover hover:bg-borderSubtle text-textPrimary px-3.5 py-2 text-xs font-medium transition-colors">Ver no GitHub ↗</a>`
-        );
-      }
-      if (project.demoUrl) {
-        linksArr.push(
-          `<a href="${escapeHtml(project.demoUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-lg bg-accentBlue text-canvas font-semibold px-3.5 py-2 text-xs transition-colors hover:bg-accentBlue/90">Abrir Demo / Painel ↗</a>`
-        );
-      }
-      if (getPreviewUrl(project)) {
-        linksArr.unshift(
-          `<button type="button" data-preview-from-modal="${escapeHtml(project.id)}" class="inline-flex items-center gap-1.5 rounded-lg bg-accentGreen/15 text-accentGreen border border-accentGreen/40 hover:bg-accentGreen/25 px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer">▶ Visualizar prévia</button>`
-        );
-      }
-      modalLinks.innerHTML =
-        linksArr.join("") || `<span class="text-xs text-textSecondary">Sem links externos cadastrados.</span>`;
-
-      caseModal.classList.remove("hidden");
-      caseModal.classList.add("flex");
-    }
-
-    function hideCaseModal() {
-      caseModal.classList.add("hidden");
-      caseModal.classList.remove("flex");
-    }
-
-    closeCaseModal.addEventListener("click", hideCaseModal);
-    caseModal.addEventListener("click", (e) => {
-      if (e.target === caseModal) hideCaseModal();
-    });
-
-    // =========================================================================
-    // 5. MODAL GERADOR DE CÓDIGO DE PROJETO
-    // =========================================================================
-    const addModal = document.getElementById("addModal");
-    const openAddModalBtn = document.getElementById("openAddModalBtn");
-    const closeAddModal = document.getElementById("closeAddModal");
-    const generatorForm = document.getElementById("generatorForm");
-    const generatedOutputWrapper = document.getElementById("generatedOutputWrapper");
-    const generatedCodeBlock = document.getElementById("generatedCodeBlock");
-    const copyGeneratedCodeBtn = document.getElementById("copyGeneratedCodeBtn");
-
-    function showAddModal() {
-      addModal.classList.remove("hidden");
-      addModal.classList.add("flex");
-    }
-
-    function hideAddModal() {
-      addModal.classList.add("hidden");
-      addModal.classList.remove("flex");
-    }
-
-    openAddModalBtn.addEventListener("click", showAddModal);
-    if (emptyActionBtn) {
-      emptyActionBtn.addEventListener("click", showAddModal);
-    }
-    closeAddModal.addEventListener("click", hideAddModal);
-    addModal.addEventListener("click", (e) => {
-      if (e.target === addModal) hideAddModal();
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        dismissWelcome();
-        hideCaseModal();
-        hideAddModal();
-      }
-    });
-
-    generatorForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-
-      const title = document.getElementById("genTitle").value.trim();
-      const category = document.getElementById("genCategory").value;
-      const summary = document.getElementById("genSummary").value.trim();
-      const techs = document
-        .getElementById("genTechs")
-        .value.split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-      const problem = document.getElementById("genProblem").value.trim();
-      const solution = document.getElementById("genSolution").value.trim();
-      const impact = document.getElementById("genImpact").value.trim();
-      const repoUrl = document.getElementById("genRepo").value.trim();
-      const demoUrl = document.getElementById("genDemo").value.trim();
-
-      const slugId =
-        title
-          .toLowerCase()
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/(^-|-$)/g, "") || `projeto-${Date.now()}`;
-
-      const obj = {
-        id: slugId,
-        title,
-        category,
-        summary,
-        techs,
-        problem,
-        solution,
-        impact,
-        repoUrl,
-        demoUrl,
-      };
-
-      generatedCodeBlock.textContent = JSON.stringify(obj, null, 2) + ",";
-      generatedOutputWrapper.classList.remove("hidden");
-    });
-
-    copyGeneratedCodeBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(generatedCodeBlock.textContent);
-        copyGeneratedCodeBtn.textContent = "Copiado!";
-        setTimeout(() => {
-          copyGeneratedCodeBtn.textContent = "Copiar código";
-        }, 1800);
-      } catch {
-        copyGeneratedCodeBtn.textContent = "Selecione e copie";
-      }
-    });
-
-    // =========================================================================
-    // 6. COPIAR E-MAIL
-    // =========================================================================
-    const copyEmailBtn = document.getElementById("copyEmailBtn");
-    const copyEmailText = document.getElementById("copyEmailText");
-
-    copyEmailBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(USER_EMAIL);
-        copyEmailText.textContent = "E-mail copiado!";
-        setTimeout(() => {
-          copyEmailText.textContent = "Copiar e-mail";
-        }, 2000);
-      } catch {
-        copyEmailText.textContent = USER_EMAIL;
-      }
-    });
-
-    // =========================================================================
-    // 7. PRÉVIA DO PROJETO (modal com iframe)
-    // =========================================================================
-    const previewModal = document.getElementById("previewModal");
-    const previewFrame = document.getElementById("previewFrame");
-    const previewLoading = document.getElementById("previewLoading");
-    const previewTitle = document.getElementById("previewTitle");
-    const previewOpenTab = document.getElementById("previewOpenTab");
-
-    // Só aceita URLs https:// (evita javascript: e similares)
-    function getPreviewUrl(project) {
-      const url = project && (project.previewUrl || project.demoUrl);
-      return url && (/^https:\/\//i.test(url) || /^(?![a-z][a-z0-9+.-]*:)(?!\/\/)[\w./-]+$/i.test(url)) ? url : "";
-    }
-
-    function openPreview(project) {
-      const url = getPreviewUrl(project);
-      if (!url) return;
-      previewTitle.textContent = project.title || "";
-      previewOpenTab.href = url;
-      previewLoading.classList.remove("hidden");
-      previewFrame.onload = () => previewLoading.classList.add("hidden");
-      previewFrame.src = url;
-      previewModal.classList.remove("hidden");
-      previewModal.classList.add("flex");
-      document.body.style.overflow = "hidden";
-    }
-
-    function closePreview() {
-      previewFrame.onload = null;
-      previewFrame.src = "about:blank";
-      previewModal.classList.add("hidden");
-      previewModal.classList.remove("flex");
-      document.body.style.overflow = "";
-    }
-
-    const findProject = (id) => PROJECTS_DATA.find((p) => String(p.id) === String(id));
-
-    projectsGrid.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-preview]");
-      if (btn) openPreview(findProject(btn.getAttribute("data-preview")));
-    });
-
-    caseModal.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-preview-from-modal]");
-      if (!btn) return;
-      const project = findProject(btn.getAttribute("data-preview-from-modal"));
-      hideCaseModal();
-      openPreview(project);
-    });
-
-    document.getElementById("closePreview").addEventListener("click", closePreview);
-    previewModal.addEventListener("click", (e) => {
-      if (e.target === previewModal) closePreview();
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closePreview();
-    });
-
-    // Renderização inicial
     renderProjects();
-  </script>
-</body>
-</html>
+  });
+});
 
+searchInput.addEventListener("input", event => {
+  searchQuery = event.target.value;
+  renderProjects();
+});
+
+// ================================================================
+// 8. MODAL DE ESTUDO DE CASO
+// ================================================================
+const caseModal = document.getElementById("caseModal");
+const closeCaseModal = document.getElementById("closeCaseModal");
+
+function openCaseModal(project) {
+  if (!project) return;
+
+  document.getElementById("modalCategory").textContent =
+    project.category || "Projeto";
+
+  document.getElementById("modalTitle").textContent =
+    project.title || "";
+
+  document.getElementById("modalSummary").textContent =
+    project.summary || "";
+
+  document.getElementById("modalProblem").textContent =
+    project.problem || "Não informado.";
+
+  document.getElementById("modalSolution").textContent =
+    project.solution || "Não informado.";
+
+  document.getElementById("modalImpact").textContent =
+    project.impact || "Não informado.";
+
+  document.getElementById("modalTechs").innerHTML =
+    (project.techs || [])
+      .map(tech =>
+        `<span class="rounded-md bg-canvas border border-borderSubtle px-2.5 py-1 text-xs font-mono text-textPrimary">${escapeHtml(tech)}</span>`
+      )
+      .join("");
+
+  const links = [];
+  const repoUrl = safeUrl(project.repoUrl);
+  const demoUrl = safeUrl(project.demoUrl);
+
+  if (repoUrl) {
+    links.push(`
+      <a href="${escapeHtml(repoUrl)}"
+         target="_blank"
+         rel="noopener noreferrer"
+         class="inline-flex items-center gap-1.5 rounded-lg bg-surfaceHover hover:bg-borderSubtle text-textPrimary px-3.5 py-2 text-xs font-medium transition-colors">
+        Ver no GitHub ↗
+      </a>
+    `);
+  }
+
+  if (demoUrl) {
+    links.push(`
+      <a href="${escapeHtml(demoUrl)}"
+         target="_blank"
+         rel="noopener noreferrer"
+         class="inline-flex items-center gap-1.5 rounded-lg bg-accentBlue text-canvas font-semibold px-3.5 py-2 text-xs transition-colors hover:bg-accentBlue/90">
+        Abrir Demo / Painel ↗
+      </a>
+    `);
+  }
+
+  if (getPreviewUrl(project)) {
+    links.unshift(`
+      <button type="button"
+        data-preview-from-modal="${escapeHtml(project.id)}"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-accentGreen/15 text-accentGreen border border-accentGreen/40 hover:bg-accentGreen/25 px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer">
+        ▶ Visualizar prévia
+      </button>
+    `);
+  }
+
+  document.getElementById("modalLinks").innerHTML =
+    links.join("") ||
+    `<span class="text-xs text-textSecondary">Sem links externos cadastrados.</span>`;
+
+  caseModal.classList.remove("hidden");
+  caseModal.classList.add("flex");
+  updateBodyScroll();
+}
+
+function hideCaseModal() {
+  caseModal.classList.add("hidden");
+  caseModal.classList.remove("flex");
+  updateBodyScroll();
+}
+
+closeCaseModal.addEventListener("click", hideCaseModal);
+
+caseModal.addEventListener("click", event => {
+  if (event.target === caseModal) hideCaseModal();
+});
+
+// ================================================================
+// 9. MODAL GERADOR DE PROJETOS
+// ================================================================
+const addModal = document.getElementById("addModal");
+const openAddModalBtn = document.getElementById("openAddModalBtn");
+const closeAddModal = document.getElementById("closeAddModal");
+const generatorForm = document.getElementById("generatorForm");
+const generatedOutputWrapper = document.getElementById("generatedOutputWrapper");
+const generatedCodeBlock = document.getElementById("generatedCodeBlock");
+const copyGeneratedCodeBtn = document.getElementById("copyGeneratedCodeBtn");
+
+// Permite URLs HTTPS e caminhos relativos no gerador.
+// O tipo "url" do HTML não aceita caminhos relativos.
+["genRepo", "genDemo"].forEach(id => {
+  const input = document.getElementById(id);
+  input.type = "text";
+  input.inputMode = "url";
+});
+
+function showAddModal() {
+  addModal.classList.remove("hidden");
+  addModal.classList.add("flex");
+  updateBodyScroll();
+}
+
+function hideAddModal() {
+  addModal.classList.add("hidden");
+  addModal.classList.remove("flex");
+  updateBodyScroll();
+}
+
+openAddModalBtn.addEventListener("click", showAddModal);
+emptyActionBtn?.addEventListener("click", showAddModal);
+closeAddModal.addEventListener("click", hideAddModal);
+
+addModal.addEventListener("click", event => {
+  if (event.target === addModal) hideAddModal();
+});
+
+function createUniqueSlug(title) {
+  const base = title
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "") || "projeto";
+
+  let candidate = base;
+  let counter = 2;
+
+  while (PROJECTS_DATA.some(project => project.id === candidate)) {
+    candidate = `${base}-${counter++}`;
+  }
+
+  return candidate;
+}
+
+function validGeneratorUrl(value, fieldName) {
+  if (!value) return "";
+
+  const safe = safeUrl(value);
+
+  if (!safe) {
+    throw new Error(
+      `${fieldName}: informe uma URL HTTPS ou um caminho relativo válido.`
+    );
+  }
+
+  return safe;
+}
+
+generatorForm.addEventListener("submit", event => {
+  event.preventDefault();
+
+  try {
+    const title = document.getElementById("genTitle").value.trim();
+    const category = document.getElementById("genCategory").value;
+    const summary = document.getElementById("genSummary").value.trim();
+
+    const techs = document.getElementById("genTechs").value
+      .split(",")
+      .map(value => value.trim())
+      .filter(Boolean);
+
+    const problem = document.getElementById("genProblem").value.trim();
+    const solution = document.getElementById("genSolution").value.trim();
+    const impact = document.getElementById("genImpact").value.trim();
+
+    const repoUrl = validGeneratorUrl(
+      document.getElementById("genRepo").value.trim(),
+      "Link do repositório"
+    );
+
+    const demoUrl = validGeneratorUrl(
+      document.getElementById("genDemo").value.trim(),
+      "Link da demonstração"
+    );
+
+    if (
+      !title ||
+      !summary ||
+      !techs.length ||
+      !problem ||
+      !solution ||
+      !impact
+    ) {
+      throw new Error("Preencha todos os campos obrigatórios.");
+    }
+
+    if (!["Dados & BI", "Automação", "Programação"].includes(category)) {
+      throw new Error("Selecione uma categoria válida.");
+    }
+
+    const obj = {
+      id: createUniqueSlug(title),
+      title,
+      category,
+      summary,
+      techs,
+      problem,
+      solution,
+      impact,
+      repoUrl,
+      demoUrl,
+      previewUrl: demoUrl
+    };
+
+    generatedCodeBlock.textContent =
+      JSON.stringify(obj, null, 2) + ",";
+
+    generatedOutputWrapper.classList.remove("hidden");
+  } catch (error) {
+    alert(error.message);
+  }
+});
+
+copyGeneratedCodeBtn.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(
+      generatedCodeBlock.textContent
+    );
+
+    copyGeneratedCodeBtn.textContent = "Copiado!";
+
+    setTimeout(() => {
+      copyGeneratedCodeBtn.textContent = "Copiar código";
+    }, 1800);
+  } catch {
+    copyGeneratedCodeBtn.textContent = "Selecione e copie";
+  }
+});
+
+// ================================================================
+// 10. COPIAR E-MAIL
+// ================================================================
+const copyEmailBtn = document.getElementById("copyEmailBtn");
+const copyEmailText = document.getElementById("copyEmailText");
+
+copyEmailBtn.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(USER_EMAIL);
+    copyEmailText.textContent = "E-mail copiado!";
+
+    setTimeout(() => {
+      copyEmailText.textContent = "Copiar e-mail";
+    }, 2000);
+  } catch {
+    copyEmailText.textContent = USER_EMAIL;
+  }
+});
+
+// ================================================================
+// 11. PRÉVIA DO PROJETO
+// ================================================================
+const previewModal = document.getElementById("previewModal");
+const previewFrame = document.getElementById("previewFrame");
+const previewLoading = document.getElementById("previewLoading");
+const previewTitle = document.getElementById("previewTitle");
+const previewOpenTab = document.getElementById("previewOpenTab");
+const closePreviewBtn = document.getElementById("closePreview");
+
+let previewTimeout = null;
+
+function openPreview(project) {
+  const url = getPreviewUrl(project);
+  if (!url) return;
+
+  if (previewTimeout) {
+    clearTimeout(previewTimeout);
+    previewTimeout = null;
+  }
+
+  previewTitle.textContent = project.title || "";
+  previewOpenTab.href = url;
+
+  previewLoading.textContent = "Carregando prévia…";
+  previewLoading.classList.remove("hidden");
+
+  previewFrame.onload = () => {
+    if (previewTimeout) {
+      clearTimeout(previewTimeout);
+      previewTimeout = null;
+    }
+
+    previewLoading.classList.add("hidden");
+  };
+
+  previewFrame.onerror = () => {
+    if (previewTimeout) {
+      clearTimeout(previewTimeout);
+      previewTimeout = null;
+    }
+
+    previewLoading.textContent =
+      "Não foi possível carregar a prévia. Tente abrir em nova aba.";
+  };
+
+  previewFrame.src = url;
+
+  previewModal.classList.remove("hidden");
+  previewModal.classList.add("flex");
+  updateBodyScroll();
+
+  // Evita indicador de carregamento infinito.
+  previewTimeout = setTimeout(() => {
+    previewLoading.textContent =
+      "A página está demorando para responder. Você pode abri-la em uma nova aba.";
+  }, 12000);
+}
+
+function closePreview() {
+  if (previewTimeout) {
+    clearTimeout(previewTimeout);
+    previewTimeout = null;
+  }
+
+  previewFrame.onload = null;
+  previewFrame.onerror = null;
+  previewFrame.src = "about:blank";
+
+  previewModal.classList.add("hidden");
+  previewModal.classList.remove("flex");
+
+  updateBodyScroll();
+}
+
+closePreviewBtn.addEventListener("click", closePreview);
+
+previewModal.addEventListener("click", event => {
+  if (event.target === previewModal) closePreview();
+});
+
+// ================================================================
+// 12. EVENTOS DOS CARDS E MODAIS
+// ================================================================
+projectsGrid.addEventListener("click", event => {
+  const previewButton = event.target.closest("[data-preview]");
+
+  if (previewButton) {
+    openPreview(
+      findProject(previewButton.getAttribute("data-preview"))
+    );
+    return;
+  }
+
+  const caseButton = event.target.closest("[data-open-case]");
+
+  if (caseButton) {
+    openCaseModal(
+      findProject(caseButton.getAttribute("data-open-case"))
+    );
+  }
+});
+
+caseModal.addEventListener("click", event => {
+  const button = event.target.closest("[data-preview-from-modal]");
+  if (!button) return;
+
+  const project = findProject(
+    button.getAttribute("data-preview-from-modal")
+  );
+
+  hideCaseModal();
+  openPreview(project);
+});
+
+// ================================================================
+// 13. TECLA ESCAPE
+// ================================================================
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+
+  dismissWelcome();
+
+  if (!previewModal.classList.contains("hidden")) {
+    closePreview();
+  } else if (!caseModal.classList.contains("hidden")) {
+    hideCaseModal();
+  } else if (!addModal.classList.contains("hidden")) {
+    hideAddModal();
+  }
+});
+
+// ================================================================
+// 14. INICIALIZAÇÃO
+// ================================================================
+renderProjects();
+</script>
