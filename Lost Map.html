@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lost Map — Validação Operacional (BL + MU)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap');
+
+        :root {
+            --bg: #0A0F24;
+            --c: #121A3A;
+            --c2: #0E1531;
+            --tx: #EEF1FB;
+            --mu: #8F9BC2;
+            --y: #FFE600;
+            --b: #3483FA;
+            --ln: rgba(255,255,255,.09);
+            --ok: #00D68F;
+            --bad: #FF5468;
+            --wa: #FFB020;
+            --sf: rgba(255,255,255,.08);
+            --sh: 0 8px 24px rgba(0,0,0,.28);
+            --grad1: rgba(52,131,250,0.08);
+            --grad2: rgba(255,230,0,0.05);
+        }
+
+        [data-theme="light"] {
+            --bg: #EEF2FA;
+            --c: #FFFFFF;
+            --c2: #F7F9FE;
+            --tx: #161D3F;
+            --mu: #65709A;
+            --y: #FFE600;
+            --b: #3483FA;
+            --ln: rgba(27,35,71,.10);
+            --ok: #00A06C;
+            --bad: #E5384D;
+            --wa: #D98A00;
+            --sf: rgba(27,35,71,.06);
+            --sh: 0 2px 6px rgba(27,35,71,.06), 0 16px 36px -14px rgba(52,131,250,.22);
+            --grad1: rgba(52,131,250,.16);
+            --grad2: rgba(255,230,0,.18);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--tx);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .bg-grad {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: -1;
+            background-image:
+                radial-gradient(900px 500px at 100% 0, var(--grad1), transparent 60%),
+                radial-gradient(700px 500px at 0 75%, var(--grad2), transparent 60%);
+        }
+
+        [data-theme="light"] .bg-grad {
+            background-image:
+                linear-gradient(180deg, #FFF1A0 0, rgba(255,241,160,0) 340px),
+                radial-gradient(900px 500px at 100% 0, var(--grad1), transparent 60%),
+                radial-gradient(700px 500px at 0 75%, var(--grad2), transparent 60%);
+        }
+
+        .app-wrap {
+            max-width: 1520px;
+            margin: 0 auto;
+            padding: 20px 24px 48px;
+        }
+
+        .meli-panel {
+            background-color: var(--c);
+            border: 1px solid var(--ln);
+            border-radius: 14px;
+            box-shadow: var(--sh);
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .meli-top-accent {
+            position: relative;
+            overflow: hidden;
+        }
+        .meli-top-accent::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--y) 0%, var(--b) 65%, transparent 100%);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            border: 1px solid var(--ln);
+            background: var(--c2);
+            color: var(--tx);
+            font-family: inherit;
+        }
+        .btn:hover { background: var(--sf); border-color: rgba(255,230,0,0.4); }
+        .btn-primary {
+            background: var(--b);
+            border-color: var(--b);
+            color: #fff;
+        }
+        .btn-primary:hover { filter: brightness(1.1); background: var(--b); }
+        .btn-danger {
+            border-color: rgba(255,84,104,0.35);
+            color: var(--bad);
+        }
+        .btn-danger:hover { background: rgba(255,84,104,0.12); border-color: var(--bad); }
+
+        /* Header */
+        .header-bar {
+            padding: 20px 24px;
+            margin-bottom: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 4px; }
+        .accent-bar { width: 6px; height: 24px; border-radius: 99px; background: var(--y); box-shadow: 0 0 8px rgba(255,230,0,0.6); }
+        .app-title { font-size: 24px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
+        .badge-grid {
+            font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+            padding: 3px 8px; border-radius: 6px; background: rgba(255,230,0,0.15);
+            color: var(--wa); border: 1px solid rgba(255,230,0,0.3);
+        }
+        .file-pill {
+            font-size: 10px; font-weight: 700; color: var(--mu); background: var(--c2);
+            border: 1px solid var(--ln); padding: 3px 9px; border-radius: 6px;
+        }
+        .subtitle { margin: 0 0 0 16px; font-size: 12px; color: var(--mu); font-weight: 500; }
+
+        .controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+        .usd-box {
+            display: flex; align-items: center; gap: 6px; background: var(--c2);
+            border: 1px solid var(--ln); padding: 6px 12px; border-radius: 8px;
+        }
+        .usd-box span.lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--mu); }
+        .usd-box span.cur { font-size: 12px; font-weight: 800; color: var(--wa); }
+        .usd-box input {
+            width: 54px; background: transparent; border: none; border-bottom: 1px solid rgba(255,230,0,0.45);
+            color: var(--tx); font-weight: 800; font-size: 12px; text-align: center; outline: none;
+            font-family: inherit;
+        }
+
+        /* Upload */
+        .upload-wrap { max-width: 660px; margin: 48px auto; }
+        .upload-zone {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 250px; background: var(--c2); border: 2px dashed var(--ln);
+            border-radius: 24px; cursor: pointer; text-align: center; padding: 24px;
+            box-shadow: var(--sh); transition: all 0.2s ease;
+        }
+        .upload-zone:hover, .upload-zone.dragover { border-color: var(--y); }
+        .upload-icon {
+            width: 64px; height: 64px; border-radius: 16px; background: var(--c);
+            border: 1px solid rgba(255,230,0,0.3); display: flex; align-items: center;
+            justify-content: center; margin-bottom: 18px; color: var(--wa); transition: 0.2s;
+        }
+        .upload-zone:hover .upload-icon { background: var(--y); color: #0A0F24; transform: scale(1.06); }
+
+        /* Floor Picker */
+        .picker-wrap { max-width: 900px; margin: 20px auto 0; }
+        .picker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .floor-card {
+            padding: 32px 24px; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; cursor: pointer; text-align: center; min-height: 175px;
+        }
+        .floor-card:hover { border-color: var(--b); transform: translateY(-2px); }
+        .floor-card-title { font-size: 36px; font-weight: 800; margin-bottom: 6px; line-height: 1; }
+        .floor-card:hover .floor-card-title { color: var(--b); }
+        .pill-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+        .stat-pill {
+            font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 6px;
+            background: var(--c2); border: 1px solid var(--ln); color: var(--mu);
+        }
+        .stat-pill.bad { background: rgba(255,84,104,0.12); border-color: rgba(255,84,104,0.28); color: var(--bad); }
+
+        /* Minimapa */
+        .minimapa-wrap { max-width: 1140px; margin: 32px auto 0; pointer-events: none; user-select: none; }
+        .minimapa-head {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+            gap: 8px; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--ln);
+        }
+
+        /* Piso Dashboard */
+        .piso-box { padding: 22px 24px; margin-bottom: 24px; }
+        .piso-top {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
+            padding-bottom: 18px; border-bottom: 1px solid var(--ln);
+        }
+        .back-btn {
+            width: 40px; height: 40px; border-radius: 12px; background: var(--c2);
+            border: 1px solid var(--ln); color: var(--mu); font-size: 20px; font-weight: 800;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+        .back-btn:hover { color: var(--tx); border-color: var(--y); }
+        .piso-switch {
+            display: inline-flex; background: var(--c2); padding: 3px; border-radius: 8px; border: 1px solid var(--ln);
+        }
+        .piso-switch button {
+            padding: 4px 12px; border-radius: 6px; font-size: 10px; font-weight: 800;
+            border: none; background: transparent; color: var(--mu); cursor: pointer; font-family: inherit;
+        }
+        .piso-switch button.active { background: var(--y); color: #0A0F24; }
+        .metrics-group { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; }
+        .metric-chip {
+            padding: 6px 12px; border-radius: 8px; background: var(--c2);
+            border: 1px solid var(--ln); font-size: 12px; font-weight: 700;
+        }
+        .metric-chip.bad { background: rgba(255,84,104,0.12); border-color: rgba(255,84,104,0.28); color: var(--bad); }
+
+        .mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin: 18px 0; }
+        .mode-card {
+            padding: 16px; border-radius: 12px; background: var(--c2); border: 1px solid var(--ln);
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            cursor: pointer; text-align: left; color: var(--tx); font-family: inherit; transition: 0.15s;
+        }
+        .mode-card:hover { border-color: rgba(255,230,0,0.5); }
+        .mode-card.active { background: rgba(52,131,250,0.14); border-color: var(--b); }
+        .mode-badge {
+            font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 4px 10px;
+            border-radius: 6px; background: var(--sf); color: var(--mu); flex-shrink: 0;
+        }
+        .mode-card.active .mode-badge { background: var(--b); color: #fff; }
+
+        .filter-bar {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            gap: 12px; padding-top: 16px; border-top: 1px solid var(--ln);
+        }
+        .chip-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .chip-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--mu); margin-right: 4px; }
+        .filter-chip {
+            padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 800;
+            background: var(--c2); color: var(--mu); border: 1px solid var(--ln); cursor: pointer; font-family: inherit;
+        }
+        .filter-chip:hover { color: var(--tx); }
+        .filter-chip.active-y { background: var(--y); color: #0A0F24; border-color: var(--y); }
+        .filter-chip.active-b { background: var(--b); color: #fff; border-color: var(--b); }
+
+        /* Street Columns */
+        .scroll-container {
+            display: flex;
+            overflow-x: auto;
+            gap: 18px;
+            padding-bottom: 18px;
+            align-items: flex-start;
+        }
+        .custom-scroll::-webkit-scrollbar,
+        .scroll-container::-webkit-scrollbar { height: 9px; width: 9px; }
+        .custom-scroll::-webkit-scrollbar-track,
+        .scroll-container::-webkit-scrollbar-track { background: var(--c2); border-radius: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb,
+        .scroll-container::-webkit-scrollbar-thumb { background: rgba(143,155,194,0.35); border-radius: 6px; }
+
+        .street-col { width: 310px; flex-shrink: 0; padding: 16px; }
+        .street-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--ln);
+        }
+        .dir-badge {
+            font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 6px;
+        }
+        .dir-ida { background: rgba(52,131,250,0.15); color: var(--b); border: 1px solid rgba(52,131,250,0.3); }
+        .dir-volta { background: rgba(168,85,247,0.16); color: #C084FC; border: 1px solid rgba(192,132,252,0.3); }
+
+        .parada-card {
+            margin-bottom: 12px; padding: 14px; border-radius: 12px;
+            background: var(--c); border: 1px solid var(--ln); cursor: pointer; transition: 0.15s;
+        }
+        .parada-card:last-child { margin-bottom: 0; }
+        .parada-card:hover { border-color: rgba(255,230,0,0.65); transform: translateY(-1px); }
+        .parada-card.crit { border-color: rgba(255,84,104,0.65); }
+        .parada-card.done { background: rgba(0,214,143,0.10); border-color: rgba(0,214,143,0.35); }
+
+        .tag-mini {
+            font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; text-transform: uppercase;
+        }
+        .tag-odd { background: rgba(99,102,241,0.16); color: #818CF8; border: 1px solid rgba(129,140,248,0.3); }
+        .tag-even { background: rgba(6,182,212,0.16); color: #22D3EE; border: 1px solid rgba(34,211,238,0.3); }
+        .tag-mu { background: rgba(168,85,247,0.2); color: #D8B4FE; border: 1px solid rgba(192,132,252,0.3); }
+        .tag-foto { background: rgba(255,230,0,0.15); color: var(--wa); border: 1px solid rgba(255,230,0,0.3); }
+        .tag-multi { background: var(--y); color: #0A0F24; border-radius: 99px; padding: 2px 8px; }
+        .tag-sku { font-family: monospace; font-size: 11px; color: var(--mu); background: var(--c2); border: 1px solid var(--ln); padding: 2px 6px; border-radius: 4px; }
+
+        /* Planta Baixa */
+        .cad-block { padding: 20px 22px; margin-bottom: 20px; }
+        .hover-hud {
+            margin: 12px 0; padding: 8px 14px; border-radius: 10px; background: var(--c2);
+            border: 1px solid var(--ln); min-height: 42px; display: flex; flex-wrap: wrap;
+            align-items: center; justify-content: space-between; gap: 8px; font-size: 11px;
+        }
+        .cad-viewport {
+            overflow: auto; border: 1px solid var(--ln); border-radius: 12px;
+            background: var(--c2); padding: 12px; max-height: 560px; position: relative;
+        }
+
+        /* Modal */
+        .modal-backdrop {
+            position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.78);
+            backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;
+            padding: 16px;
+        }
+        .modal-box {
+            width: 100%; max-width: 1120px; max-height: 92vh; display: flex; flex-direction: column;
+            overflow: hidden; position: relative;
+        }
+        .modal-head {
+            background: var(--c2); padding: 18px 24px; border-bottom: 1px solid var(--ln);
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        }
+        .modal-body {
+            display: flex; flex: 1; overflow: hidden; background: var(--bg);
+        }
+        .modal-main { flex: 1; overflow-y: auto; padding: 22px; }
+        .modal-side {
+            width: 280px; flex-shrink: 0; background: var(--c2); border-left: 1px solid var(--ln);
+            padding: 20px; overflow-y: auto; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        @media (max-width: 920px) {
+            .modal-body { flex-direction: column; }
+            .modal-side { width: 100%; border-left: none; border-top: 1px solid var(--ln); }
+        }
+
+        .case-card { padding: 18px; margin-bottom: 16px; }
+        .case-card.saved { background: rgba(0,214,143,0.10); border-color: rgba(0,214,143,0.35); }
+        .form-grid-4 {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px; padding: 12px; border-radius: 10px; background: var(--c2);
+            border: 1px solid var(--ln); margin: 14px 0;
+        }
+        .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+        @media (max-width: 600px) { .form-grid-2 { grid-template-columns: 1fr; } }
+
+        .form-label {
+            display: block; font-size: 11px; font-weight: 800; color: var(--mu);
+            margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em;
+        }
+        .form-input {
+            width: 100%; padding: 9px 12px; border: 1px solid var(--ln); border-radius: 8px;
+            font-size: 13px; color: var(--tx); background: var(--c2); outline: none;
+            font-weight: 600; font-family: inherit;
+        }
+        .form-input:focus { border-color: var(--b); box-shadow: 0 0 0 2px rgba(52,131,250,0.25); }
+
+        .wms-link {
+            display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px;
+            background: var(--c); border: 1px solid var(--ln); text-decoration: none;
+            color: var(--tx); margin-bottom: 10px; transition: 0.15s;
+        }
+        .wms-link:hover { border-color: var(--b); background: rgba(52,131,250,0.08); }
+
+        .copy-btn {
+            width: 100%; padding: 9px 12px; border-radius: 8px; background: var(--c);
+            border: 1px solid var(--ln); color: var(--tx); font-size: 12px; font-weight: 700;
+            display: flex; align-items: center; justify-content: space-between;
+            cursor: pointer; margin-bottom: 8px; font-family: inherit;
+        }
+        .copy-btn:hover { border-color: var(--y); }
+
+        .lightbox {
+            position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,0.86);
+            display: flex; align-items: center; justify-content: center; padding: 24px;
+        }
+        .lightbox-card {
+            background: #fff; color: #0f172a; border-radius: 16px; padding: 16px;
+            max-width: 480px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grad"></div>
+    <div id="root"></div>
+
+    <script>
+    (function () {
+        const WMS_LINKS = { inconsistencia: "#", movimentos: "#", endereco: "#" };
+
+        const CAD_BLOCKS = {
+            BL0_MAIN: { id: 'BL0_MAIN', prefix: 'BL-0', rMin: 106, rMax: 178, pMin: 1, pMax: 118, name: 'BL-0 Principal (Ruas 106 a 178)', anchorNote: 'Blocos A (001–040), B (041–080) e C (081–118)' },
+            BL0_200:  { id: 'BL0_200',  prefix: 'BL-0', rMin: 200, rMax: 208, pMin: 1, pMax: 38,  name: 'Setor BL-0-200 (Ruas 200 a 208)', anchorNote: 'Ao lado de BL-0-170-002 até BL-0-163-001 • Pos. 038 mais próxima' },
+            BL0_250:  { id: 'BL0_250',  prefix: 'BL-0', rMin: 230, rMax: 250, pMin: 1, pMax: 32,  name: 'Setor BL-0-250 (Ruas 230 a 250)', anchorNote: 'Ao lado de BL-0-153-002 até BL-0-150-002 • Pos. 032 mais próxima' },
+            BL0_300:  { id: 'BL0_300',  prefix: 'BL-0', rMin: 300, rMax: 302, pMin: 1, pMax: 30,  name: 'Setor BL-0-300 (Ruas 300 a 302)', anchorNote: 'Ao lado de BL-0-107-002 até BL-0-109-001 • Pos. 030 mais próxima' },
+            RK0_500:  { id: 'RK0_500',  prefix: 'RK-0', altPrefix: 'BL-0', rMin: 500, rMax: 504, pMin: 1, pMax: 34, name: 'Setor RK-0-500 (Ruas 500 a 504)', anchorNote: 'Área de rack isolada (lado Bloco A) • Termina ao lado de 301-001' },
+            BL0_600:  { id: 'BL0_600',  prefix: 'BL-0', rMin: 600, rMax: 613, pMin: 1, pMax: 12,  name: 'Setor BL-0-600 (Ruas 600 a 613)', anchorNote: 'Área anexa (lado Bloco C) • BL-0-175-117 até 165-118' },
+            BL2_MAIN: { id: 'BL2_MAIN', prefix: 'BL-2', rMin: 70,  rMax: 129, pMin: 1, pMax: 140, name: 'Mezanino BL-2 (Ruas 070 a 129)', anchorNote: 'Posições 001 a 140 • Lado Ímpar (Esq) | Vão | Lado Par (Dir)' }
+        };
+
+        const state = {
+            theme: 'dark',
+            rawRows: [],
+            loadedFiles: [],
+            selectedPiso: null,
+            floorViewTab: 'ruas',
+            sortMode: 'rota',
+            quickFilter: 'todos',
+            activeModalAddr: null,
+            editingKeys: {},
+            zoomedCaso: null,
+            taxaDolar: 5.75
+        };
+        // ===================== CAMADA DE DEMONSTRAÇÃO (dados 100% FICTÍCIOS) =====================
+        // Gera as ocorrências no próprio navegador (determinístico) e guarda os tratamentos no localStorage.
+        const LS_KEY = 'lostmap:tratamentos:v1';
+        state.apiMode = 'demo';
+
+        function mulberry32(seed) {
+            let a = seed >>> 0;
+            return function () {
+                a |= 0; a = (a + 0x6d2b79f5) | 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        const DEMO_AREAS = [
+            { prefix: 'BL', floor: 0, rMin: 106, rMax: 178, pMax: 118, weight: 70 },
+            { prefix: 'BL', floor: 0, rMin: 200, rMax: 208, pMax: 38, weight: 8 },
+            { prefix: 'BL', floor: 0, rMin: 230, rMax: 250, pMax: 32, weight: 8 },
+            { prefix: 'BL', floor: 0, rMin: 300, rMax: 302, pMax: 30, weight: 5 },
+            { prefix: 'RK', floor: 0, rMin: 500, rMax: 504, pMax: 34, weight: 6 },
+            { prefix: 'BL', floor: 0, rMin: 600, rMax: 613, pMax: 12, weight: 3 },
+            { prefix: 'BL', floor: 2, rMin: 70, rMax: 129, pMax: 140, weight: 60 }
+        ];
+        const DEMO_PRODUCTS = [
+            ['Fone de Ouvido Bluetooth Pulse X2', 18], ['Smartwatch Fit Active 44mm', 42], ['Cafeteira Elétrica Compacta 600ml', 24],
+            ['Teclado Mecânico Switch Azul', 36], ['Mouse Gamer RGB 7200 DPI', 14], ['Monitor LED 24" Full HD', 96],
+            ['Notebook Ultrafino 14" 8GB/256GB', 310], ['Smartphone Nova 5G 128GB', 240], ['Tênis Corrida Pro Cushion', 38],
+            ['Mochila Executiva Impermeável', 16], ['Liquidificador Turbo 900W', 28], ['Air Fryer Digital 4L', 52],
+            ['Caixa de Som Portátil Boom 20W', 22], ['Câmera de Segurança Wi-Fi 1080p', 19], ['Console Retrô com 400 Jogos', 31],
+            ['Cadeira Gamer Ergonômica', 88], ['Kit Ferramentas 129 Peças', 21], ['Panela de Pressão Elétrica 5L', 47],
+            ['Aspirador Robô Slim', 140], ['Tablet 10" 64GB Wi-Fi', 125], ['Pneu Aro 15 175/65', 45],
+            ['Ventilador de Coluna 40cm', 33], ['Jogo de Lençol Queen 400 Fios', 20], ['Whey Protein 900g Baunilha', 17]
+        ];
+        const DEMO_SELLERS = ['TECHVALE_STORE', 'CASA_NOVA_OFICIAL', 'MEGA_ELETRO_BR', 'LOJA_DO_ZE', 'PRIME_IMPORTS', 'SPORT_CENTER_SP', 'DECOR_E_CIA', 'GAMER_HOUSE'];
+        const DEMO_PROCESSOS = ['PUTAWAY', 'PICKING', 'TRANSFERENCIA', 'REPOSICAO', 'CHECK_IN'];
+        const DEMO_STATUS = ['Conciliado', 'Não Localizado', 'Conciliado Parcial', 'Conciliação Pendente'];
+        const DEMO_SETORES = ['Picking', 'Putaway', 'Inventário', 'Reposição', 'Check in', 'INP'];
+        const DEMO_COMENTARIOS = ['Item encontrado em posição adjacente.', 'Palete avariado, enviado para quarentena.', 'Posição vazia na contagem física.', 'Localizado após movimentação cruzada.', 'Divergência de etiqueta.'];
+
+        function demoThumb(title, hue) {
+            const ini = title.split(/\s+/).filter(w => /^[A-Za-zÀ-ú]/.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">' +
+                '<rect width="200" height="200" rx="24" fill="hsl(' + hue + ',70%,92%)"/>' +
+                '<rect x="40" y="62" width="120" height="86" rx="10" fill="hsl(' + hue + ',60%,62%)"/>' +
+                '<rect x="40" y="62" width="120" height="22" rx="10" fill="hsl(' + hue + ',55%,48%)"/>' +
+                '<text x="100" y="128" font-family="Arial" font-size="38" font-weight="800" fill="#fff" text-anchor="middle">' + ini + '</text></svg>';
+            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        }
+
+        function generateDemoRows(seed, count) {
+            const rnd = mulberry32(seed);
+            const pick = arr => arr[Math.floor(rnd() * arr.length)];
+            const pad = (n, w) => String(n).padStart(w, '0');
+            const fmtD = d => pad(d.getUTCDate(), 2) + '/' + pad(d.getUTCMonth() + 1, 2) + '/' + d.getUTCFullYear();
+            const today = Date.UTC(2026, 10, 21, 12);
+            const totalW = DEMO_AREAS.reduce((s, a) => s + a.weight, 0);
+            const pickArea = () => { let r = rnd() * totalW; for (const a of DEMO_AREAS) { if ((r -= a.weight) <= 0) return a; } return DEMO_AREAS[0]; };
+            const rows = [], pool = [];
+            for (let i = 0; i < count; i++) {
+                let addr;
+                if (pool.length && rnd() < 0.2) addr = pick(pool);
+                else {
+                    const a = pickArea();
+                    const rua = a.rMin + Math.floor(rnd() * (a.rMax - a.rMin + 1));
+                    const pos = 1 + Math.floor(rnd() * a.pMax);
+                    addr = a.prefix + '-' + a.floor + '-' + pad(rua, 3) + '-' + pad(pos, 3) + '-00-00';
+                    pool.push(addr);
+                }
+                const prod = pick(DEMO_PRODUCTS), title = prod[0], unit = prod[1];
+                const isIT = rnd() < 0.3;
+                const qty = 1 + Math.floor(rnd() * (rnd() < 0.15 ? 60 : 12));
+                const usd = Math.round(unit * qty * (0.85 + rnd() * 0.3) * 100) / 100;
+                const created = new Date(today - Math.floor(rnd() * 28) * 86400000);
+                const row = {
+                    _sourceTag: isIT ? 'BASE_IT' : 'BASE_BL',
+                    FBM_ISSUE_ID: String(7300000 + i * 7 + Math.floor(rnd() * 6)),
+                    INVENTORY_ID: 'INV' + pad(10000000 + Math.floor(rnd() * 89999999), 8),
+                    ITEM_TITLE: title, ITE_ITEM_THUMBNAIL: demoThumb(title, Math.floor(rnd() * 360)),
+                    FBM_ISSUE_CURRENT_QTY: String(qty), TOTAL_USD_CURRENT: usd.toFixed(2),
+                    CUS_NICKNAME: pick(DEMO_SELLERS), DATE_CREATED: fmtD(created),
+                    DATA: '', STATUS: '', 'SETOR CULPADO': '', 'QTD LOCALIZADA': '', 'COMENTÁRIO': ''
+                };
+                if (isIT) { row.MOV_ADDRESS_FROM = addr; row.LT_ADDRESS_FROM = 'MU' + pad(Math.floor(rnd() * 99999999), 8); row.MOV_PROCCESS = pick(DEMO_PROCESSOS); }
+                else row.ADDRESS_ID_FROM = addr;
+                if (rnd() < 0.18) {
+                    const st = pick(DEMO_STATUS);
+                    row.DATA = fmtD(new Date(created.getTime() + 2 * 86400000));
+                    row.STATUS = st; row['SETOR CULPADO'] = pick(DEMO_SETORES);
+                    row['QTD LOCALIZADA'] = st === 'Não Localizado' ? '0' : String(Math.max(1, qty - Math.floor(rnd() * 2)));
+                    row['COMENTÁRIO'] = pick(DEMO_COMENTARIOS);
+                }
+                rows.push(row);
+            }
+            return rows;
+        }
+
+        function readLocalTreatments() { try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch (e) { return {}; } }
+        function writeLocalTreatments(o) { try { localStorage.setItem(LS_KEY, JSON.stringify(o)); } catch (e) { /* storage indisponível */ } }
+
+        function loadDemoData() {
+            const saved = readLocalTreatments();
+            state.rawRows = generateDemoRows(2026, 240).map(r => {
+                const key = r._sourceTag + '-' + r.FBM_ISSUE_ID;
+                return Object.assign({}, r, { _sourceFile: 'demo', _uniqueKey: key }, saved[key] || {});
+            });
+            state.loadedFiles = ['dados fictícios (demo)'];
+            state.apiMode = 'demo';
+            state.selectedPiso = null; state.activeModalAddr = null; state.sortMode = 'rota'; state.quickFilter = 'todos'; state.editingKeys = {};
+            render();
+        }
+
+        function persistTreatment(key, row) {
+            if (state.apiMode !== 'demo') return;
+            const saved = readLocalTreatments();
+            saved[key] = { DATA: row.DATA, STATUS: row.STATUS, 'SETOR CULPADO': row['SETOR CULPADO'], 'QTD LOCALIZADA': row['QTD LOCALIZADA'], 'QTD LOCALIZADA ': row['QTD LOCALIZADA '], 'COMENTÁRIO': row['COMENTÁRIO'] };
+            writeLocalTreatments(saved);
+        }
+
+        function modePillHTML() {
+            const m = state.apiMode === 'demo' ? ['Modo demo • salvo no navegador', 'var(--wa)'] : state.apiMode === 'csv' ? ['CSV local • sem persistência', 'var(--mu)'] : null;
+            return m ? '<span class="file-pill" style="color:' + m[1] + ';border-color:' + m[1] + ';">' + m[0] + '</span>' : '';
+        }
+
+
+        function esc(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function fmtBRL(val) {
+            return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function normalizeThumbnailUrl(rawUrl) {
+            if (!rawUrl || typeof rawUrl !== 'string') return '';
+            const trimmed = rawUrl.trim();
+            if (!trimmed || trimmed.toLowerCase() === 'nan' || trimmed.toLowerCase() === 'null') return '';
+            return trimmed.replace(/^http:\/\//i, 'https://');
+        }
+
+        function parseCSVText(text, sourceFileName) {
+            const cleanText = text.replace(/^\uFEFF/, '');
+            const lines = cleanText.split(/\r?\n/).filter(l => l.trim() !== '');
+            if (lines.length < 2) return [];
+
+            const firstLine = lines[0];
+            const semiCount = (firstLine.match(/;/g) || []).length;
+            const commaCount = (firstLine.match(/,/g) || []).length;
+            const separator = semiCount > commaCount ? ';' : ',';
+
+            const parseLine = (line) => {
+                const row = [];
+                let inQuotes = false;
+                let current = '';
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') {
+                        if (inQuotes && line[i + 1] === '"') {
+                            current += '"';
+                            i++;
+                        } else {
+                            inQuotes = !inQuotes;
+                        }
+                    } else if (ch === separator && !inQuotes) {
+                        row.push(current.trim());
+                        current = '';
+                    } else {
+                        current += ch;
+                    }
+                }
+                row.push(current.trim());
+                return row;
+            };
+
+            const headers = parseLine(lines[0]).map(h => h.replace(/^"|"$/g, '').trim());
+            const isBaseIT = headers.includes('MOV_ADDRESS_FROM') || headers.includes('LT_ADDRESS_FROM') || /BASE_IT/i.test(sourceFileName);
+            const sourceTag = isBaseIT ? 'BASE_IT' : 'BASE_BL';
+
+            const parsedRows = [];
+            for (let i = 1; i < lines.length; i++) {
+                const values = parseLine(lines[i]);
+                if (values.every(v => !v)) continue;
+                const obj = { _sourceTag: sourceTag, _sourceFile: sourceFileName };
+                headers.forEach((h, idx) => {
+                    obj[h] = values[idx] !== undefined ? values[idx] : '';
+                });
+                parsedRows.push(obj);
+            }
+            return parsedRows;
+        }
+
+        function handleFilesImport(fileList, append) {
+            const files = Array.from(fileList || []);
+            if (!files.length) return;
+
+            Promise.all(files.map(file => new Promise(resolve => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve({ name: file.name, rows: parseCSVText(e.target.result, file.name) });
+                reader.readAsText(file);
+            }))).then(results => {
+                const incomingRows = results.flatMap(r => r.rows);
+                const incomingNames = results.map(r => r.name);
+
+                const base = append ? [...state.rawRows] : [];
+                const existingKeys = new Set(base.map(r => r._uniqueKey));
+
+                incomingRows.forEach((row, idx) => {
+                    const issueId = (row.FBM_ISSUE_ID || '').trim();
+                    const sku = (row.INVENTORY_ID || '').trim();
+                    const addr = (row.ADDRESS_ID_FROM || row.MOV_ADDRESS_FROM || '').trim();
+                    const uKey = issueId ? `${row._sourceTag}-${issueId}` : `${row._sourceTag}-${addr}-${sku}-${base.length + idx}`;
+
+                    if (!existingKeys.has(uKey)) {
+                        existingKeys.add(uKey);
+                        base.push({ ...row, _uniqueKey: uKey });
+                    }
+                });
+
+                state.rawRows = base;
+                if (!append) state.apiMode = 'csv';
+                if (!append) {
+                    state.loadedFiles = incomingNames;
+                    state.selectedPiso = null;
+                    state.activeModalAddr = null;
+                    state.sortMode = 'rota';
+                    state.quickFilter = 'todos';
+                    state.editingKeys = {};
+                } else {
+                    incomingNames.forEach(n => {
+                        if (!state.loadedFiles.includes(n)) state.loadedFiles.push(n);
+                    });
+                }
+                render();
+            });
+        }
+
+        function exportCSV() {
+            if (!state.rawRows.length) return;
+            const exportCols = [
+                'ORIGEM_BASE', 'FBM_ISSUE_ID', 'ENDERECO_BL', 'MU_ORIGEM',
+                'INVENTORY_ID', 'ITEM_TITLE', 'ITE_ITEM_THUMBNAIL', 'QTD_ATUAL', 'VALOR_USD',
+                'DATA', 'STATUS', 'SETOR CULPADO', 'QTD LOCALIZADA', 'COMENTÁRIO'
+            ];
+            const csvLines = [exportCols.join(';')];
+
+            state.rawRows.forEach(r => {
+                const addr = (r.ADDRESS_ID_FROM || r.MOV_ADDRESS_FROM || '').trim();
+                const mu = (r.LT_ADDRESS_FROM || '').trim();
+                const usd = r.TOTAL_USD_CURRENT || r.ACTUAL_USD || '0';
+                const qtdLoc = r['QTD LOCALIZADA'] || r['QTD LOCALIZADA '] || '';
+                csvLines.push([
+                    r._sourceTag,
+                    r.FBM_ISSUE_ID || '',
+                    addr,
+                    mu,
+                    r.INVENTORY_ID || '',
+                    `"${(r.ITEM_TITLE || '').replace(/"/g, '""')}"`,
+                    r.ITE_ITEM_THUMBNAIL || '',
+                    r.FBM_ISSUE_CURRENT_QTY || '',
+                    usd,
+                    r.DATA || '',
+                    r.STATUS || '',
+                    r['SETOR CULPADO'] || '',
+                    qtdLoc,
+                    `"${(r['COMENTÁRIO'] || '').replace(/"/g, '""')}"`
+                ].join(';'));
+            });
+
+            const blob = new Blob(["\uFEFF" + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Lost_Map_Tratado_${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function getProcessedData() {
+            if (!state.rawRows.length) return null;
+
+            const allLocationsMap = {};
+            const pendingLocsByFloor = {};
+            const floorSummary = {};
+            let countBL = 0;
+            let countIT = 0;
+
+            state.rawRows.forEach(row => {
+                if (row._sourceTag === 'BASE_IT') countIT++;
+                else countBL++;
+
+                const addrRaw = (row.ADDRESS_ID_FROM || row.MOV_ADDRESS_FROM || '').trim();
+                const parts = addrRaw.split('-');
+                if (parts.length < 4 || (parts[0] !== 'BL' && parts[0] !== 'RK')) return;
+
+                const prefix = parts[0];
+                const floorStr = parts[1];
+                let floor = parseInt(floorStr, 10);
+                const rua = parseInt(parts[2], 10);
+                const pos = parseInt(parts[3], 10);
+
+                if (prefix === 'RK') floor = 0;
+                if (isNaN(floor) || isNaN(rua) || isNaN(pos)) return;
+
+                const basePrefix = `${prefix}-${floorStr}`;
+                const normAddr = `${basePrefix}-${String(rua).padStart(3, '0')}-${String(pos).padStart(3, '0')}-00-00`;
+                const isPending = !row.DATA || row.DATA.trim() === '';
+
+                const valStr = String(row.TOTAL_USD_CURRENT || row.ACTUAL_USD || '0');
+                const usdVal = parseFloat(valStr.replace(',', '.')) || 0;
+                const qty = parseFloat(row.FBM_ISSUE_CURRENT_QTY) || 0;
+
+                let blocoLabel = '';
+                if (prefix === 'RK' || (floor === 0 && rua >= 500 && rua <= 504)) blocoLabel = 'Setor RK-0-500';
+                else if (floor === 2) blocoLabel = 'Mezanino BL-2';
+                else if (rua >= 600) blocoLabel = 'Setor BL-0-600';
+                else if (rua >= 300) blocoLabel = 'Setor BL-0-300';
+                else if (rua >= 230) blocoLabel = 'Setor BL-0-250';
+                else if (rua >= 200) blocoLabel = 'Setor BL-0-200';
+                else blocoLabel = pos <= 40 ? 'Bloco A (001–040)' : (pos <= 80 ? 'Bloco B (041–080)' : 'Bloco C (081–118)');
+
+                const casoObj = {
+                    uniqueKey: row._uniqueKey,
+                    sourceTag: row._sourceTag,
+                    issueId: row.FBM_ISSUE_ID || '',
+                    sku: row.INVENTORY_ID || 'N/D',
+                    title: row.ITEM_TITLE || 'Produto sem descrição',
+                    thumbnail: normalizeThumbnailUrl(row.ITE_ITEM_THUMBNAIL),
+                    usd: usdVal,
+                    qty,
+                    vendedor: row.CUS_NICKNAME || row.REP || 'Não Informado',
+                    muCode: row.LT_ADDRESS_FROM || '',
+                    processo: row.MOV_PROCCESS || row.FBM_PROCCESS_NAME || '',
+                    dataCriacao: row.DATE_CREATED || 'N/D',
+                    isTratado: !isPending,
+                    dataTratamento: row.DATA || '',
+                    status: row.STATUS || '',
+                    setorCulpado: row['SETOR CULPADO'] || '',
+                    qtdLocalizada: row['QTD LOCALIZADA'] || row['QTD LOCALIZADA '] || '',
+                    comentario: row['COMENTÁRIO'] || ''
+                };
+
+                if (!floorSummary[floor]) {
+                    floorSummary[floor] = { floor, pendingPosCount: 0, pendingCasesCount: 0, pendingUsd: 0, pendingBL: 0, pendingIT: 0 };
+                }
+
+                if (!allLocationsMap[normAddr]) {
+                    allLocationsMap[normAddr] = {
+                        addr: normAddr, basePrefix, floor, rua, pos, blocoLabel,
+                        totalUsd: 0, totalQty: 0, hasPending: false, casos: []
+                    };
+                }
+                allLocationsMap[normAddr].totalUsd += usdVal;
+                allLocationsMap[normAddr].totalQty += qty;
+                if (isPending) allLocationsMap[normAddr].hasPending = true;
+                allLocationsMap[normAddr].casos.push(casoObj);
+
+                if (isPending) {
+                    if (!pendingLocsByFloor[floor]) pendingLocsByFloor[floor] = {};
+                    if (!pendingLocsByFloor[floor][normAddr]) {
+                        pendingLocsByFloor[floor][normAddr] = {
+                            addr: normAddr, basePrefix, floor, rua, pos, blocoLabel,
+                            totalUsd: 0, totalQty: 0, casos: []
+                        };
+                        floorSummary[floor].pendingPosCount += 1;
+                    }
+                    pendingLocsByFloor[floor][normAddr].totalUsd += usdVal;
+                    pendingLocsByFloor[floor][normAddr].totalQty += qty;
+                    pendingLocsByFloor[floor][normAddr].casos.push(casoObj);
+
+                    floorSummary[floor].pendingCasesCount += 1;
+                    floorSummary[floor].pendingUsd += usdVal;
+                    if (row._sourceTag === 'BASE_IT') floorSummary[floor].pendingIT += 1;
+                    else floorSummary[floor].pendingBL += 1;
+                }
+            });
+
+            const buildColumns = (locList, isAux) => {
+                const ruasMap = {};
+                locList.forEach(l => {
+                    if (!ruasMap[l.rua]) ruasMap[l.rua] = [];
+                    ruasMap[l.rua].push(l);
+                });
+
+                const seqRuasKeys = Object.keys(ruasMap).map(Number).sort((a, b) => a - b);
+                let cols = seqRuasKeys.map((r, idx) => {
+                    const isIda = idx % 2 === 0;
+                    const paradas = [...ruasMap[r]];
+
+                    if (state.sortMode === 'valor') {
+                        paradas.sort((a, b) => b.totalUsd - a.totalUsd);
+                    } else if (state.sortMode === 'quantidade') {
+                        paradas.sort((a, b) => b.totalQty - a.totalQty);
+                    } else {
+                        if (isIda) paradas.sort((a, b) => a.pos - b.pos);
+                        else paradas.sort((a, b) => b.pos - a.pos);
+                    }
+
+                    const maxUsd = paradas.reduce((m, p) => Math.max(m, p.totalUsd), 0);
+                    const sumUsd = paradas.reduce((s, p) => s + p.totalUsd, 0);
+                    const maxQty = paradas.reduce((m, p) => Math.max(m, p.totalQty), 0);
+                    const sumQty = paradas.reduce((s, p) => s + p.totalQty, 0);
+
+                    return { rua: r, isIda, isAux, paradas, maxUsd, sumUsd, maxQty, sumQty };
+                });
+
+                if (state.sortMode === 'valor') {
+                    cols.sort((a, b) => b.maxUsd - a.maxUsd || b.sumUsd - a.sumUsd);
+                } else if (state.sortMode === 'quantidade') {
+                    cols.sort((a, b) => b.maxQty - a.maxQty || b.sumQty - a.sumQty);
+                }
+
+                return { cols, seqRuasKeys };
+            };
+
+            const floors = Object.values(floorSummary).sort((a, b) => a.floor - b.floor).map(fInfo => {
+                const locs = Object.values(pendingLocsByFloor[fInfo.floor] || {});
+                const filteredLocs = locs.filter(l => {
+                    if (state.quickFilter === 'criticos') return l.totalUsd > 1000;
+                    if (state.quickFilter === 'BL') return l.casos.some(c => c.sourceTag === 'BASE_BL');
+                    if (state.quickFilter === 'IT') return l.casos.some(c => c.sourceTag === 'BASE_IT');
+                    return true;
+                });
+
+                const mainLocs = filteredLocs.filter(l => (fInfo.floor === 0 && l.rua >= 106 && l.rua <= 178) || fInfo.floor === 2);
+                const auxLocs = fInfo.floor === 0 ? filteredLocs.filter(l => l.rua < 106 || l.rua > 178) : [];
+
+                const { cols: colunas, seqRuasKeys } = buildColumns(mainLocs, false);
+                const { cols: auxColunas } = buildColumns(auxLocs, true);
+
+                return {
+                    ...fInfo,
+                    colunas,
+                    auxColunas,
+                    minRua: seqRuasKeys.length ? seqRuasKeys[0] : null,
+                    maxRua: seqRuasKeys.length ? seqRuasKeys[seqRuasKeys.length - 1] : null,
+                    filteredCount: filteredLocs.length
+                };
+            });
+
+            return { floors, allLocationsMap, countBL, countIT };
+        }
+
+        function renderMinimapaHTML() {
+            const isDark = state.theme === 'dark';
+            const xStart = 100, step = 14, mainW = 73 * step;
+            const xOf = (rua) => xStart + (rua - 106) * step;
+
+            const colors = {
+                boardBg: isDark ? '#0E1531' : '#F4F7FE',
+                boardStroke: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(27,35,71,0.14)',
+                textMain: isDark ? '#EEF1FB' : '#161D3F',
+                textMuted: isDark ? '#8F9BC2' : '#65709A',
+                aisleBg: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(27,35,71,0.06)',
+                rackLine: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(27,35,71,0.16)',
+                blocoA: isDark ? 'rgba(52,131,250,0.16)' : 'rgba(52,131,250,0.14)',
+                blocoAStroke: '#3483FA',
+                blocoB: isDark ? 'rgba(0,214,143,0.14)' : 'rgba(0,160,108,0.13)',
+                blocoBStroke: isDark ? '#00D68F' : '#00A06C',
+                blocoC: isDark ? 'rgba(255,230,0,0.14)' : 'rgba(255,210,0,0.22)',
+                blocoCStroke: isDark ? '#FFE600' : '#D98A00',
+                rkBg: isDark ? 'rgba(168,85,247,0.18)' : 'rgba(147,51,234,0.12)',
+                rkStroke: isDark ? '#C084FC' : '#9333EA',
+                auxBg: isDark ? 'rgba(56,189,248,0.15)' : 'rgba(2,132,199,0.11)',
+                auxStroke: isDark ? '#38BDF8' : '#0284C7',
+                c600Bg: isDark ? 'rgba(251,146,60,0.16)' : 'rgba(234,88,12,0.12)',
+                c600Stroke: isDark ? '#FB923C' : '#EA580C'
+            };
+
+            let rackLines = '';
+            for (let r = 106; r <= 178; r++) {
+                const rx = xOf(r) + step / 2;
+                const w = (r === 106 || r === 178 || r % 10 === 0) ? '1.3' : '0.8';
+                rackLines += `<line x1="${rx}" y1="200" x2="${rx}" y2="256" stroke="${colors.rackLine}" stroke-width="${w}" />`;
+                rackLines += `<line x1="${rx}" y1="268" x2="${rx}" y2="324" stroke="${colors.rackLine}" stroke-width="${w}" />`;
+                rackLines += `<line x1="${rx}" y1="336" x2="${rx}" y2="394" stroke="${colors.rackLine}" stroke-width="${w}" />`;
+            }
+
+            const rulerLabels = [106, 110, 120, 130, 140, 150, 160, 170, 178].map(r => `
+                <text x="${xOf(r) + step / 2}" y="190" fill="${(r === 106 || r === 178) ? colors.textMain : colors.textMuted}" font-size="9.5" font-weight="800" text-anchor="middle">${r}</text>
+            `).join('');
+
+            return `
+            <div class="minimapa-wrap">
+                <div class="meli-panel meli-top-accent" style="padding:20px 24px;">
+                    <div class="minimapa-head">
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span style="width:10px;height:10px;border-radius:99px;background:var(--y);display:inline-block;"></span>
+                            <strong style="font-size:15px;">Minimapa de Áreas — Planta BL-0 (BL-0-106 → BL-0-178)</strong>
+                        </div>
+                        <span class="file-pill" style="text-transform:uppercase;">Planta Esquemática de Referência</span>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <svg viewBox="0 0 1180 475" style="width:100%;min-width:820px;height:auto;display:block;">
+                            <rect x="1" y="1" width="1178" height="473" rx="14" fill="${colors.boardBg}" stroke="${colors.boardStroke}" stroke-width="1.5" />
+                            <text x="100" y="22" fill="${colors.textMuted}" font-size="10" font-weight="800">INÍCIO: BL-0-106 (ESQUERDA)</text>
+                            <line x1="275" y1="18" x2="925" y2="18" stroke="${colors.rackLine}" stroke-width="1.2" stroke-dasharray="4 4" />
+                            <text x="1122" y="22" fill="${colors.textMuted}" font-size="10" font-weight="800" text-anchor="end">FIM: BL-0-178 (DIREITA)</text>
+
+                            <rect x="${xOf(106)}" y="36" width="128" height="52" rx="8" fill="${colors.rkBg}" stroke="${colors.rkStroke}" stroke-width="1.5" />
+                            <text x="${xOf(106) + 64}" y="57" fill="${colors.textMain}" font-size="11" font-weight="800" text-anchor="middle">RK-0-500</text>
+                            <text x="${xOf(106) + 64}" y="73" fill="${colors.rkStroke}" font-size="9.5" font-weight="700" text-anchor="middle">500–504 • Pos. 001–034</text>
+                            <line x1="${xOf(108) + 7}" y1="88" x2="${xOf(108) + 7}" y2="114" stroke="${colors.rkStroke}" stroke-width="1.3" stroke-dasharray="3 3" />
+
+                            <rect x="${xOf(106)}" y="114" width="96" height="52" rx="8" fill="${colors.auxBg}" stroke="${colors.auxStroke}" stroke-width="1.5" />
+                            <text x="${xOf(106) + 48}" y="135" fill="${colors.textMain}" font-size="11" font-weight="800" text-anchor="middle">BL-0-300</text>
+                            <text x="${xOf(106) + 48}" y="151" fill="${colors.auxStroke}" font-size="9.5" font-weight="700" text-anchor="middle">300–302 • 001–030</text>
+                            <line x1="${xOf(108)}" y1="166" x2="${xOf(108)}" y2="196" stroke="${colors.auxStroke}" stroke-width="1.3" stroke-dasharray="3 3" />
+
+                            <rect x="${xOf(148)}" y="114" width="136" height="52" rx="8" fill="${colors.auxBg}" stroke="${colors.auxStroke}" stroke-width="1.5" />
+                            <text x="${xOf(148) + 68}" y="135" fill="${colors.textMain}" font-size="11" font-weight="800" text-anchor="middle">BL-0-250</text>
+                            <text x="${xOf(148) + 68}" y="151" fill="${colors.auxStroke}" font-size="9.5" font-weight="700" text-anchor="middle">230–250 • Pos. 001–032</text>
+                            <line x1="${xOf(151) + 7}" y1="166" x2="${xOf(151) + 7}" y2="196" stroke="${colors.auxStroke}" stroke-width="1.3" stroke-dasharray="3 3" />
+
+                            <rect x="${xOf(163)}" y="114" width="132" height="52" rx="8" fill="${colors.auxBg}" stroke="${colors.auxStroke}" stroke-width="1.5" />
+                            <text x="${xOf(163) + 66}" y="135" fill="${colors.textMain}" font-size="11" font-weight="800" text-anchor="middle">BL-0-200</text>
+                            <text x="${xOf(163) + 66}" y="151" fill="${colors.auxStroke}" font-size="9.5" font-weight="700" text-anchor="middle">200–208 • Pos. 001–038</text>
+                            <line x1="${xOf(166) + 7}" y1="166" x2="${xOf(166) + 7}" y2="196" stroke="${colors.auxStroke}" stroke-width="1.3" stroke-dasharray="3 3" />
+
+                            <text x="90" y="190" fill="${colors.textMuted}" font-size="9" font-weight="800" text-anchor="end">RUAS →</text>
+                            ${rulerLabels}
+
+                            <rect x="${xStart}" y="196" width="${mainW}" height="202" rx="10" fill="${colors.aisleBg}" stroke="${colors.blocoAStroke}" stroke-width="1.5" stroke-opacity="0.5" />
+                            <text x="90" y="224" fill="${colors.blocoAStroke}" font-size="10.5" font-weight="800" text-anchor="end">BLOCO A</text>
+                            <text x="90" y="237" fill="${colors.textMuted}" font-size="8.5" font-weight="700" text-anchor="end">001–040</text>
+                            <text x="90" y="294" fill="${colors.blocoBStroke}" font-size="10.5" font-weight="800" text-anchor="end">BLOCO B</text>
+                            <text x="90" y="307" fill="${colors.textMuted}" font-size="8.5" font-weight="700" text-anchor="end">041–080</text>
+                            <text x="90" y="364" fill="${colors.blocoCStroke}" font-size="10.5" font-weight="800" text-anchor="end">BLOCO C</text>
+                            <text x="90" y="377" fill="${colors.textMuted}" font-size="8.5" font-weight="700" text-anchor="end">081–118</text>
+
+                            <rect x="${xStart + 2}" y="198" width="${mainW - 4}" height="60" rx="6" fill="${colors.blocoA}" />
+                            <rect x="${xStart + 2}" y="266" width="${mainW - 4}" height="60" rx="6" fill="${colors.blocoB}" />
+                            <rect x="${xStart + 2}" y="334" width="${mainW - 4}" height="62" rx="6" fill="${colors.blocoC}" />
+                            ${rackLines}
+
+                            <rect x="${xStart + mainW / 2 - 125}" y="216" width="250" height="24" rx="6" fill="${colors.boardBg}" fill-opacity="0.88" stroke="${colors.blocoAStroke}" stroke-width="1" />
+                            <text x="${xStart + mainW / 2}" y="231" fill="${colors.textMain}" font-size="10.5" font-weight="800" text-anchor="middle">BL-0 PRINCIPAL • BLOCO A (001–040)</text>
+                            <rect x="${xStart + mainW / 2 - 125}" y="284" width="250" height="24" rx="6" fill="${colors.boardBg}" fill-opacity="0.88" stroke="${colors.blocoBStroke}" stroke-width="1" />
+                            <text x="${xStart + mainW / 2}" y="299" fill="${colors.textMain}" font-size="10.5" font-weight="800" text-anchor="middle">BL-0 PRINCIPAL • BLOCO B (041–080)</text>
+                            <rect x="${xStart + mainW / 2 - 125}" y="353" width="250" height="24" rx="6" fill="${colors.boardBg}" fill-opacity="0.88" stroke="${colors.blocoCStroke}" stroke-width="1" />
+                            <text x="${xStart + mainW / 2}" y="368" fill="${colors.textMain}" font-size="10.5" font-weight="800" text-anchor="middle">BL-0 PRINCIPAL • BLOCO C (081–118)</text>
+
+                            <line x1="${xOf(170)}" y1="398" x2="${xOf(170)}" y2="416" stroke="${colors.c600Stroke}" stroke-width="1.3" stroke-dasharray="3 3" />
+                            <rect x="${xOf(165)}" y="416" width="154" height="46" rx="8" fill="${colors.c600Bg}" stroke="${colors.c600Stroke}" stroke-width="1.5" />
+                            <text x="${xOf(165) + 77}" y="435" fill="${colors.textMain}" font-size="11" font-weight="800" text-anchor="middle">BL-0-600</text>
+                            <text x="${xOf(165) + 77}" y="450" fill="${colors.c600Stroke}" font-size="9.5" font-weight="700" text-anchor="middle">600–613 • Pos. 001–012</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderCadBlockHTML(blockSpec, allLocationsMap) {
+            const { id, prefix, altPrefix, rMin, rMax, pMax, name, anchorNote } = blockSpec;
+            const ruasList = [];
+            for (let r = rMin; r <= rMax; r++) ruasList.push(r);
+
+            const pendingRuasSet = new Set();
+            Object.values(allLocationsMap).forEach(loc => {
+                const matchPrefix = loc.basePrefix === prefix || (altPrefix && loc.basePrefix === altPrefix);
+                if (matchPrefix && loc.rua >= rMin && loc.rua <= rMax && loc.pos >= 1 && loc.pos <= pMax && loc.hasPending) {
+                    pendingRuasSet.add(loc.rua);
+                }
+            });
+
+            const totalPairs = Math.ceil(pMax / 2);
+            let rowLabelsHTML = '';
+            for (let k = 1; k <= totalPairs; k++) {
+                const oddPos = 2 * k - 1;
+                const evenPos = 2 * k;
+                if (id === 'BL0_MAIN' && (oddPos === 1 || oddPos === 41 || oddPos === 81)) {
+                    const label = oddPos === 1 ? 'BLOCO A' : (oddPos === 41 ? 'BLOCO B' : 'BLOCO C');
+                    const color = oddPos === 1 ? '#3483FA' : (oddPos === 41 ? '#00D68F' : '#FFB020');
+                    rowLabelsHTML += `<div style="height:24px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;"><span style="font-size:8px;font-weight:800;padding:1px 6px;border-radius:4px;border:1px solid ${color};color:${color};background:rgba(0,0,0,0.2);">${label}</span></div>`;
+                }
+                const isMilestone = oddPos === 1 || evenPos === pMax || evenPos % 10 === 0;
+                rowLabelsHTML += `<div style="height:16px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:8px;font-family:monospace;font-weight:${isMilestone ? '800' : '600'};color:${isMilestone ? 'var(--tx)' : 'var(--mu)'};">${String(oddPos).padStart(3, '0')}/${String(evenPos).padStart(3, '0')}</div>`;
+            }
+
+            const streetHeadersHTML = ruasList.map(r => {
+                const hasPending = pendingRuasSet.has(r);
+                return `<div style="width:34px;flex-shrink:0;text-align:center;border-radius:4px;padding:2px 0;${hasPending ? 'background:var(--b);color:#fff;border-bottom:2px solid var(--y);' : 'background:var(--sf);color:var(--mu);'}">
+                    <div style="font-size:9px;font-weight:800;line-height:1;">${String(r).padStart(3, '0')}</div>
+                    <div style="display:flex;justify-content:space-between;padding:0 2px;margin-top:2px;font-size:6px;font-weight:700;opacity:0.8;"><span>Í</span><span>P</span></div>
+                </div>`;
+            }).join('');
+
+            return `
+            <div class="meli-panel meli-top-accent cad-block">
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+                    <div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span style="width:10px;height:10px;border-radius:99px;background:var(--y);display:inline-block;"></span>
+                            <strong style="font-size:15px;">${esc(name)}</strong>
+                        </div>
+                        <div style="font-size:11px;color:var(--mu);font-weight:600;margin:3px 0 0 18px;">${esc(anchorNote)}</div>
+                    </div>
+                    <span class="file-pill">Posições 001 a ${String(pMax).padStart(3, '0')}</span>
+                </div>
+
+                <div id="hud-${id}" class="hover-hud">
+                    <span style="color:var(--mu);font-weight:500;">Passe o mouse sobre as posições destacadas (<strong style="color:var(--bad);">Crítico</strong>, <strong style="color:var(--b);">Pendente</strong> ou <strong style="color:var(--ok);">Já Tratado</strong>) para ver detalhes ou clique para abrir.</span>
+                </div>
+
+                <div class="cad-viewport custom-scroll">
+                    <div style="display:inline-block;min-width:100%;">
+                        <div style="display:flex;align-items:flex-end;margin-bottom:6px;position:sticky;top:0;z-index:20;background:var(--c2);padding-bottom:6px;border-bottom:1px solid var(--ln);">
+                            <div style="width:76px;flex-shrink:0;font-size:9px;font-weight:800;text-transform:uppercase;color:var(--mu);padding-right:8px;text-align:right;position:sticky;left:0;background:var(--c2);z-index:30;">Ímp/Par \\ Rua</div>
+                            <div style="display:flex;gap:3px;">${streetHeadersHTML}</div>
+                        </div>
+                        <div style="display:flex;align-items:flex-start;">
+                            <div style="width:76px;flex-shrink:0;position:sticky;left:0;background:var(--c2);z-index:10;user-select:none;">${rowLabelsHTML}</div>
+                            <canvas id="canvas-${id}" data-block-id="${id}" style="display:block;flex-shrink:0;"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function bindCadCanvas(blockSpec, allLocationsMap) {
+            const canvas = document.getElementById(`canvas-${blockSpec.id}`);
+            const hud = document.getElementById(`hud-${blockSpec.id}`);
+            if (!canvas || !hud) return;
+
+            const { id, prefix, altPrefix, rMin, rMax, pMax } = blockSpec;
+            const COL_W = 34, COL_GAP = 3, COL_STEP = 37;
+            const BAY_W = 15, BAY_H = 13, ROW_H = 16, DIV_H = 24;
+
+            const ruasList = [];
+            for (let r = rMin; r <= rMax; r++) ruasList.push(r);
+
+            const totalPairs = Math.ceil(pMax / 2);
+            const layoutRows = [];
+            let y = 0;
+            for (let k = 1; k <= totalPairs; k++) {
+                const oddPos = 2 * k - 1;
+                const evenPos = 2 * k;
+                if (id === 'BL0_MAIN' && (oddPos === 1 || oddPos === 41 || oddPos === 81)) {
+                    const desc = oddPos === 1 ? 'Posições 001 a 040' : (oddPos === 41 ? 'Corredor Transversal • 041 a 080' : 'Corredor Transversal • 081 a 118');
+                    layoutRows.push({ type: 'divider', desc, y, h: DIV_H });
+                    y += DIV_H;
+                }
+                layoutRows.push({ type: 'pair', oddPos, evenPos, y, h: ROW_H });
+                y += ROW_H;
+            }
+
+            const totalWidth = ruasList.length * COL_STEP;
+            const totalHeight = y;
+
+            const blockLocsByKey = new Map();
+            Object.values(allLocationsMap).forEach(loc => {
+                const matchPrefix = loc.basePrefix === prefix || (altPrefix && loc.basePrefix === altPrefix);
+                if (matchPrefix && loc.rua >= rMin && loc.rua <= rMax && loc.pos >= 1 && loc.pos <= pMax) {
+                    blockLocsByKey.set(`${loc.rua}-${loc.pos}`, loc);
+                }
+            });
+
+            let hoveredAddr = null;
+
+            function draw() {
+                const dpr = window.devicePixelRatio || 1;
+                canvas.width = totalWidth * dpr;
+                canvas.height = totalHeight * dpr;
+                canvas.style.width = `${totalWidth}px`;
+                canvas.style.height = `${totalHeight}px`;
+
+                const ctx = canvas.getContext('2d');
+                ctx.scale(dpr, dpr);
+                ctx.clearRect(0, 0, totalWidth, totalHeight);
+
+                const isDark = state.theme === 'dark';
+                const emptyFill = isDark ? '#0A0F24' : '#E5EAF5';
+                const emptyStroke = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(27,35,71,0.14)';
+                const aisleFill = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(27,35,71,0.05)';
+                const critFill = isDark ? '#FF5468' : '#E5384D';
+                const pendFill = '#3483FA';
+                const doneFill = isDark ? 'rgba(0, 214, 143, 0.28)' : 'rgba(0, 160, 108, 0.22)';
+                const doneStroke = isDark ? '#00D68F' : '#00A06C';
+
+                ctx.font = '800 8px sans-serif';
+                ctx.textBaseline = 'middle';
+
+                for (let i = 0; i < layoutRows.length; i++) {
+                    const row = layoutRows[i];
+                    if (row.type === 'divider') {
+                        ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(27,35,71,0.15)';
+                        ctx.setLineDash([4, 4]);
+                        ctx.beginPath();
+                        ctx.moveTo(0, row.y + row.h / 2);
+                        ctx.lineTo(totalWidth, row.y + row.h / 2);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                        ctx.fillStyle = isDark ? '#8F9BC2' : '#65709A';
+                        ctx.textAlign = 'left';
+                        ctx.fillText(row.desc, 6, row.y + row.h / 2);
+                        continue;
+                    }
+
+                    const bayY = row.y + 1;
+                    for (let c = 0; c < ruasList.length; c++) {
+                        const r = ruasList[c];
+                        const colX = c * COL_STEP;
+                        ctx.fillStyle = aisleFill;
+                        ctx.fillRect(colX + 16, bayY, 2, BAY_H);
+
+                        const sides = [{ pos: row.oddPos, x: colX + 1 }, { pos: row.evenPos, x: colX + 18 }];
+                        for (let s = 0; s < 2; s++) {
+                            const { pos, x } = sides[s];
+                            if (pos > pMax) continue;
+                            const loc = blockLocsByKey.get(`${r}-${pos}`);
+
+                            if (!loc) {
+                                ctx.fillStyle = emptyFill;
+                                ctx.fillRect(x, bayY, BAY_W, BAY_H);
+                                ctx.strokeStyle = emptyStroke;
+                                ctx.lineWidth = 1;
+                                ctx.strokeRect(x + 0.5, bayY + 0.5, BAY_W - 1, BAY_H - 1);
+                            } else if (loc.hasPending) {
+                                ctx.fillStyle = loc.totalUsd >= 1000 ? critFill : pendFill;
+                                ctx.fillRect(x, bayY, BAY_W, BAY_H);
+                                ctx.fillStyle = '#FFFFFF';
+                                ctx.textAlign = 'center';
+                                ctx.fillText('!', x + BAY_W / 2, bayY + BAY_H / 2 + 0.5);
+                                if (hoveredAddr === loc.addr) {
+                                    ctx.strokeStyle = '#FFE600';
+                                    ctx.lineWidth = 2;
+                                    ctx.strokeRect(x - 0.5, bayY - 0.5, BAY_W + 1, BAY_H + 1);
+                                }
+                            } else {
+                                ctx.fillStyle = doneFill;
+                                ctx.fillRect(x, bayY, BAY_W, BAY_H);
+                                ctx.strokeStyle = hoveredAddr === loc.addr ? '#FFE600' : doneStroke;
+                                ctx.lineWidth = hoveredAddr === loc.addr ? 2 : 1;
+                                ctx.strokeRect(x + 0.5, bayY + 0.5, BAY_W - 1, BAY_H - 1);
+                                ctx.fillStyle = doneStroke;
+                                ctx.textAlign = 'center';
+                                ctx.fillText('✓', x + BAY_W / 2, bayY + BAY_H / 2 + 0.5);
+                            }
+                        }
+                    }
+                }
+            }
+
+            function getLocAtEvent(e) {
+                const rect = canvas.getBoundingClientRect();
+                const mx = e.clientX - rect.left;
+                const my = e.clientY - rect.top;
+                if (mx < 0 || my < 0 || mx >= totalWidth || my >= totalHeight) return null;
+
+                const colIdx = Math.floor(mx / COL_STEP);
+                const inColX = mx - colIdx * COL_STEP;
+                if (colIdx < 0 || colIdx >= ruasList.length || inColX >= COL_W) return null;
+
+                let side = null;
+                if (inColX >= 0 && inColX <= 16) side = 'odd';
+                else if (inColX >= 17 && inColX <= 34) side = 'even';
+                if (!side) return null;
+
+                let foundRow = null;
+                for (let i = 0; i < layoutRows.length; i++) {
+                    const row = layoutRows[i];
+                    if (my >= row.y && my < row.y + row.h) {
+                        if (row.type === 'pair') foundRow = row;
+                        break;
+                    }
+                }
+                if (!foundRow) return null;
+
+                const r = ruasList[colIdx];
+                const pos = side === 'odd' ? foundRow.oddPos : foundRow.evenPos;
+                return blockLocsByKey.get(`${r}-${pos}`) || null;
+            }
+
+            canvas.addEventListener('mousemove', (e) => {
+                const loc = getLocAtEvent(e);
+                if (loc) {
+                    canvas.style.cursor = 'pointer';
+                    if (hoveredAddr !== loc.addr) {
+                        hoveredAddr = loc.addr;
+                        draw();
+                        const statusBadge = loc.hasPending
+                            ? (loc.totalUsd >= 1000
+                                ? `<span style="font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;background:var(--bad);color:#fff;">CRÍTICO (&gt;US$ 1k)</span>`
+                                : `<span style="font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;background:var(--b);color:#fff;">PENDENTE</span>`)
+                            : `<span style="font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;background:rgba(0,214,143,0.2);color:var(--ok);border:1px solid var(--ok);">JÁ TRATADO</span>`;
+                        hud.innerHTML = `
+                            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                                <span style="font-family:monospace;font-weight:800;font-size:12px;color:var(--y);background:#0A0F24;padding:2px 7px;border-radius:4px;border:1px solid rgba(255,230,0,0.3);">${esc(loc.addr)}</span>
+                                ${statusBadge}
+                                <span class="tag-mini ${loc.pos % 2 !== 0 ? 'tag-odd' : 'tag-even'}">Lado ${loc.pos % 2 !== 0 ? 'Ímpar' : 'Par'}</span>
+                                <span class="file-pill">${esc(loc.blocoLabel)}</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:8px;font-weight:700;">
+                                <span>${loc.casos.length} SKU(s)</span>
+                                <span style="color:var(--mu);">•</span>
+                                <span>${loc.totalQty} un</span>
+                                <span style="color:var(--mu);">•</span>
+                                <span style="color:var(--ok);font-weight:800;">US$ ${loc.totalUsd.toFixed(2)}</span>
+                                <span style="color:var(--wa);font-weight:800;">(${fmtBRL(loc.totalUsd * state.taxaDolar)})</span>
+                            </div>`;
+                    }
+                } else {
+                    canvas.style.cursor = 'default';
+                    if (hoveredAddr !== null) {
+                        hoveredAddr = null;
+                        draw();
+                        hud.innerHTML = `<span style="color:var(--mu);font-weight:500;">Passe o mouse sobre as posições destacadas (<strong style="color:var(--bad);">Crítico</strong>, <strong style="color:var(--b);">Pendente</strong> ou <strong style="color:var(--ok);">Já Tratado</strong>) para ver detalhes ou clique para abrir.</span>`;
+                    }
+                }
+            });
+
+            canvas.addEventListener('mouseleave', () => {
+                if (hoveredAddr !== null) {
+                    hoveredAddr = null;
+                    draw();
+                }
+            });
+
+            canvas.addEventListener('click', (e) => {
+                const loc = getLocAtEvent(e);
+                if (loc) {
+                    state.activeModalAddr = loc.addr;
+                    state.zoomedCaso = null;
+                    render();
+                }
+            });
+
+            draw();
+        }
+
+        function renderModalHTML(processed) {
+            if (!state.activeModalAddr || !processed) return '';
+            const loc = processed.allLocationsMap[state.activeModalAddr];
+            if (!loc) return '';
+
+            const allSaved = loc.casos.every(c => c.isTratado);
+            const isOdd = loc.pos % 2 !== 0;
+            const sortedCasos = [...loc.casos];
+            if (state.sortMode === 'valor') sortedCasos.sort((a, b) => b.usd - a.usd);
+            else if (state.sortMode === 'quantidade') sortedCasos.sort((a, b) => b.qty - a.qty);
+
+            const todayStr = new Date().toLocaleDateString('pt-BR');
+
+            const casesHTML = sortedCasos.map(c => {
+                const isEditing = !c.isTratado || Boolean(state.editingKeys[c.uniqueKey]);
+                const isMU = c.sourceTag === 'BASE_IT';
+                const brl = fmtBRL(c.usd * state.taxaDolar);
+
+                if (!isEditing) {
+                    return `
+                    <div class="meli-panel case-card saved">
+                        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                ${c.thumbnail ? `<img src="${esc(c.thumbnail)}" data-zoom-key="${esc(c.uniqueKey)}" style="width:48px;height:48px;border-radius:8px;object-fit:contain;background:#fff;padding:4px;border:1px solid var(--ln);cursor:zoom-in;" onerror="this.style.display='none'" />` : ''}
+                                <div>
+                                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                        <strong style="color:var(--ok);font-size:13px;">✓ ${esc(c.sku)} — ${esc(c.title)}</strong>
+                                        <span class="tag-mini ${isMU ? 'tag-mu' : 'tag-even'}">${isMU ? 'BASE_IT (MU)' : 'BASE_BL'}</span>
+                                    </div>
+                                    <div style="font-size:12px;color:var(--mu);margin-top:3px;">
+                                        Data: ${esc(c.dataTratamento)} • Setor: ${esc(c.setorCulpado || 'N/D')} • Qtd Loc: ${esc(c.qtdLocalizada || '0')}
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <span style="background:var(--ok);color:#fff;font-weight:800;font-size:12px;padding:4px 12px;border-radius:6px;">${esc(c.status || 'Tratado')}</span>
+                                <button type="button" class="btn" data-edit-key="${esc(c.uniqueKey)}" style="padding:5px 10px;">Editar</button>
+                            </div>
+                        </div>
+                    </div>`;
+                }
+
+                const statusOpts = ['Conciliado', 'Não Localizado', 'Conciliado Parcial', 'Conciliação Pendente']
+                    .map(s => `<option value="${s}" ${c.status === s ? 'selected' : ''}>${s}</option>`).join('');
+                const setorOpts = ['Picking', 'Putaway', 'Inventário', 'Reposição', 'Check in', 'INP']
+                    .map(s => `<option value="${s}" ${c.setorCulpado === s ? 'selected' : ''}>${s}</option>`).join('');
+
+                return `
+                <form class="meli-panel case-card" data-save-key="${esc(c.uniqueKey)}">
+                    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;">
+                        <div style="flex-shrink:0;">
+                            ${c.thumbnail ? `
+                                <button type="button" data-zoom-key="${esc(c.uniqueKey)}" style="width:92px;height:92px;border-radius:12px;background:#fff;border:2px solid var(--ln);padding:6px;display:flex;align-items:center;justify-content:center;cursor:zoom-in;" title="Clique para ampliar">
+                                    <img src="${esc(c.thumbnail)}" style="max-width:100%;max-height:100%;object-fit:contain;" onerror="this.parentElement.innerHTML='<span style=font-size:10px;color:#64748b;font-weight:700>Sem foto</span>'" />
+                                </button>
+                            ` : `
+                                <div style="width:92px;height:92px;border-radius:12px;background:var(--c2);border:1px solid var(--ln);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--mu);">SEM FOTO</div>
+                            `}
+                        </div>
+                        <div style="flex:1;min-width:220px;">
+                            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                                    <span style="font-family:monospace;font-size:12px;font-weight:800;color:var(--b);background:rgba(52,131,250,0.15);border:1px solid rgba(52,131,250,0.3);padding:3px 8px;border-radius:6px;">SKU: ${esc(c.sku)}</span>
+                                    <span class="tag-mini ${isMU ? 'tag-mu' : 'tag-even'}">${isMU ? 'BASE_IT • MU' : 'BASE_BL'}</span>
+                                    ${c.issueId ? `<span class="tag-sku">ID: ${esc(c.issueId)}</span>` : ''}
+                                </div>
+                                <span style="font-size:11px;font-weight:700;background:var(--sf);padding:3px 9px;border-radius:6px;">Criado em: ${esc(c.dataCriacao)}</span>
+                            </div>
+                            <div style="font-size:15px;font-weight:700;line-height:1.35;">${esc(c.title)}</div>
+                            ${c.thumbnail ? `<div style="font-size:10px;color:var(--mu);font-weight:700;margin-top:4px;">Clique na foto à esquerda para ampliar</div>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="form-grid-4">
+                        <div>
+                            <span style="font-size:10px;font-weight:800;color:var(--mu);text-transform:uppercase;display:block;margin-bottom:3px;">${isMU ? 'MU / Processo' : 'Vendedor'}</span>
+                            <strong style="font-size:13px;display:block;word-break:break-all;">${esc(isMU ? (c.muCode || 'MU N/D') : c.vendedor)}</strong>
+                            ${isMU && c.processo ? `<span style="font-size:10px;color:var(--mu);">${esc(c.processo)}</span>` : ''}
+                        </div>
+                        <div>
+                            <span style="font-size:10px;font-weight:800;color:var(--mu);text-transform:uppercase;display:block;margin-bottom:3px;">Qtd Sistema</span>
+                            <strong style="font-size:15px;">${c.qty} <span style="font-size:11px;color:var(--mu);font-weight:600;">un</span></strong>
+                        </div>
+                        <div>
+                            <span style="font-size:10px;font-weight:800;color:var(--mu);text-transform:uppercase;display:block;margin-bottom:3px;">Valor USD</span>
+                            <strong style="font-size:15px;color:var(--ok);">US$ ${c.usd.toFixed(2)}</strong>
+                        </div>
+                        <div>
+                            <span style="font-size:10px;font-weight:800;color:var(--mu);text-transform:uppercase;display:block;margin-bottom:3px;">Valor BRL</span>
+                            <strong style="font-size:15px;color:var(--wa);">${brl}</strong>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div>
+                            <label class="form-label">Data Tratamento</label>
+                            <input type="text" name="dataTratamento" class="form-input" value="${esc(c.dataTratamento || todayStr)}" placeholder="DD/MM/AAAA" />
+                        </div>
+                        <div>
+                            <label class="form-label">Qtd. Localizada</label>
+                            <input type="number" name="qtdLocalizada" class="form-input" value="${esc(c.qtdLocalizada)}" placeholder="Ex: 10" />
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div>
+                            <label class="form-label">Status</label>
+                            <select name="status" class="form-input">
+                                <option value="">Selecione o status...</option>
+                                ${statusOpts}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Setor Culpado</label>
+                            <select name="setorCulpado" class="form-input">
+                                <option value="">Selecione o setor...</option>
+                                ${setorOpts}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom:14px;">
+                        <label class="form-label">Comentário</label>
+                        <textarea name="comentario" class="form-input" style="height:72px;resize:vertical;" placeholder="Descreva o que foi encontrado na posição...">${esc(c.comentario)}</textarea>
+                    </div>
+
+                    <div style="display:flex;justify-content:flex-end;">
+                        <button type="submit" class="btn btn-primary" style="padding:10px 22px;font-size:13px;">Salvar Tratamento</button>
+                    </div>
+                </form>`;
+            }).join('');
+
+            const copyItemsHTML = sortedCasos.map(c => `
+                <button type="button" class="copy-btn" data-copy="${esc(c.sku)}">
+                    <span style="font-family:monospace;">${esc(c.sku)}</span>
+                    <span style="font-size:10px;color:var(--b);">Copiar SKU</span>
+                </button>
+                ${c.muCode ? `
+                    <button type="button" class="copy-btn" data-copy="${esc(c.muCode)}">
+                        <span style="font-family:monospace;color:#D8B4FE;">${esc(c.muCode)}</span>
+                        <span style="font-size:10px;color:#D8B4FE;">Copiar MU</span>
+                    </button>` : ''}
+            `).join('');
+
+            let lightboxHTML = '';
+            if (state.zoomedCaso) {
+                const largeUrl = state.zoomedCaso.thumbnail.replace(/-I\.(jpg|jpeg|png|webp)$/i, '-O.$1');
+                lightboxHTML = `
+                <div class="lightbox" id="lightbox-overlay">
+                    <div class="lightbox-card" onclick="event.stopPropagation()">
+                        <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid #e2e8f0;">
+                            <span style="font-family:monospace;font-size:12px;font-weight:800;background:#f1f5f9;padding:4px 8px;border-radius:6px;">SKU: ${esc(state.zoomedCaso.sku)}</span>
+                            <button type="button" id="close-lightbox-btn" style="background:#0f172a;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">Fechar Foto ✕</button>
+                        </div>
+                        <div style="height:300px;display:flex;align-items:center;justify-content:center;">
+                            <img src="${esc(largeUrl)}" data-fallback="${esc(state.zoomedCaso.thumbnail)}" onerror="if(this.src!==this.dataset.fallback)this.src=this.dataset.fallback;" style="max-width:100%;max-height:100%;object-fit:contain;" />
+                        </div>
+                        <p style="margin:12px 0 0;padding-top:10px;border-top:1px solid #e2e8f0;font-size:12px;font-weight:700;text-align:center;">${esc(state.zoomedCaso.title)}</p>
+                    </div>
+                </div>`;
+            }
+
+            return `
+            <div class="modal-backdrop" id="modal-backdrop">
+                <div class="meli-panel meli-top-accent modal-box" onclick="event.stopPropagation()">
+                    ${lightboxHTML}
+                    <div class="modal-head">
+                        <div>
+                            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:4px;">
+                                <span style="width:12px;height:12px;border-radius:99px;background:var(--y);display:inline-block;"></span>
+                                <strong style="font-size:22px;letter-spacing:-0.02em;">${esc(loc.addr)}</strong>
+                                <span class="tag-mini ${isOdd ? 'tag-odd' : 'tag-even'}" style="font-size:11px;padding:3px 8px;">${isOdd ? 'Lado Ímpar (Esq)' : 'Lado Par (Dir)'}</span>
+                                <span class="file-pill">${esc(loc.blocoLabel)}</span>
+                            </div>
+                            <div style="font-size:12px;color:var(--mu);margin-left:22px;">
+                                ${loc.casos.length} ocorrência(s) neste endereço • Total: <strong style="color:var(--ok);">US$ ${loc.totalUsd.toFixed(2)}</strong> (${fmtBRL(loc.totalUsd * state.taxaDolar)})
+                            </div>
+                        </div>
+                        <button type="button" class="btn" id="close-modal-btn" style="width:38px;height:38px;font-size:16px;">✕</button>
+                    </div>
+
+                    <div class="modal-body">
+                        <div class="modal-main custom-scroll">
+                            ${allSaved ? `<div style="margin-bottom:16px;padding:12px;border-radius:10px;background:rgba(0,214,143,0.12);border:1px solid rgba(0,214,143,0.35);color:var(--ok);font-weight:800;font-size:13px;text-align:center;">✓ Todos os casos desta posição já foram tratados!</div>` : ''}
+                            ${casesHTML}
+                        </div>
+
+                        <div class="modal-side custom-scroll">
+                            <div>
+                                <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                                    <span style="width:5px;height:16px;border-radius:99px;background:var(--y);display:inline-block;"></span>
+                                    <strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.05em;">Consultas WMS</strong>
+                                </div>
+                                <p style="font-size:11px;color:var(--mu);margin:0 0 14px;line-height:1.45;">Abra os relatórios do WMS em nova aba para rastrear o palete ou MU:</p>
+
+                                <a href="${WMS_LINKS.inconsistencia}" class="wms-link" onclick="event.preventDefault();alert('Link do WMS removido na versão de demonstração.')">
+                                    <span style="font-size:18px;">⚠️</span>
+                                    <div><strong style="font-size:13px;display:block;">Inconsistência</strong><span style="font-size:11px;color:var(--mu);">Divergências</span></div>
+                                </a>
+                                <a href="${WMS_LINKS.movimentos}" class="wms-link" onclick="event.preventDefault();alert('Link do WMS removido na versão de demonstração.')">
+                                    <span style="font-size:18px;">🔄</span>
+                                    <div><strong style="font-size:13px;display:block;">Movimentos</strong><span style="font-size:11px;color:var(--mu);">Histórico transfer</span></div>
+                                </a>
+                                <a href="${WMS_LINKS.endereco}" class="wms-link" onclick="event.preventDefault();alert('Link do WMS removido na versão de demonstração.')">
+                                    <span style="font-size:18px;">📍</span>
+                                    <div><strong style="font-size:13px;display:block;">Endereço</strong><span style="font-size:11px;color:var(--mu);">Consulta física</span></div>
+                                </a>
+                            </div>
+
+                            <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--ln);">
+                                <span style="font-size:10px;font-weight:800;text-transform:uppercase;color:var(--mu);display:block;margin-bottom:10px;">Cópia Rápida p/ WMS</span>
+                                <button type="button" class="copy-btn" data-copy="${esc(loc.addr)}">
+                                    <span style="font-family:monospace;">${esc(loc.addr)}</span>
+                                    <span style="font-size:10px;color:var(--wa);">Copiar</span>
+                                </button>
+                                ${copyItemsHTML}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function render() {
+            document.documentElement.setAttribute('data-theme', state.theme);
+            const root = document.getElementById('root');
+            const processed = getProcessedData();
+            const hasRows = state.rawRows.length > 0;
+
+            const filesHTML = state.loadedFiles.map(fn => `<span class="file-pill">${esc(fn)}</span>`).join('') + modePillHTML();
+
+            const headerHTML = `
+            <div class="meli-panel meli-top-accent header-bar">
+                <div>
+                    <div class="title-row">
+                        <span class="accent-bar"></span>
+                        <h1 class="app-title">Lost Map</h1>
+                        <span class="badge-grid">Demonstração</span>
+                        ${filesHTML}
+                    </div>
+                    <p class="subtitle">Rota Zigue-Zague por rua e Planta Baixa Completa (BL + MU integrados)</p>
+                </div>
+                <div class="controls-row">
+                    <button type="button" class="btn" id="toggle-theme-btn">
+                        ${state.theme === 'dark' ? '☀️ Modo Claro' : '🌙 Modo Escuro'}
+                    </button>
+                    <div class="usd-box">
+                        <span class="lbl">Taxa USD:</span>
+                        <span class="cur">R$</span>
+                        <input type="number" step="0.05" id="taxa-usd-input" value="${state.taxaDolar}" />
+                    </div>
+                    ${!hasRows ? `<button type="button" class="btn btn-primary" id="load-demo-btn">Carregar dados fictícios</button>` : ''}
+                    ${hasRows ? `
+                        <input type="file" id="add-more-input" multiple accept=".csv" style="display:none;" />
+                        <button type="button" class="btn btn-primary" id="add-more-btn">+ Add Planilha</button>
+                        <button type="button" class="btn" id="export-csv-btn">Exportar CSV</button>
+                        <button type="button" class="btn btn-danger" id="clear-all-btn">Limpar</button>
+                    ` : ''}
+                </div>
+            </div>`;
+
+            let bodyHTML = '';
+
+            if (!hasRows) {
+                bodyHTML = `
+                <div class="upload-wrap">
+                    <label class="upload-zone" id="upload-dropzone">
+                        <div class="upload-icon">
+                            <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                        </div>
+                        <p style="margin:0 0 6px;font-size:16px;"><strong style="color:var(--wa);">Clique ou arraste</strong> as planilhas CSV aqui</p>
+                        <p style="margin:0;font-size:12px;color:var(--mu);">Você pode selecionar BASE_BL e BASE_IT juntas.</p>
+                        <input type="file" id="initial-file-input" multiple accept=".csv" style="display:none;" />
+                    </label>
+                </div>`;
+            } else if (state.selectedPiso === null) {
+                const floorCardsHTML = processed.floors.map(piso => `
+                    <button type="button" class="meli-panel meli-top-accent floor-card" data-select-floor="${piso.floor}">
+                        <span class="floor-card-title">Iniciar BL-${piso.floor}</span>
+                        <span style="font-size:12px;font-weight:700;color:var(--mu);">
+                            ${piso.floor === 2 ? 'Mezanino • Ruas 070–129' : 'Térreo • Ruas 106–178 + Setores Anexos'}
+                        </span>
+                        <div class="pill-row">
+                            <span class="stat-pill"><strong style="color:var(--tx);">${piso.pendingPosCount}</strong> posições pendentes</span>
+                            <span class="stat-pill bad">US$ ${piso.pendingUsd.toFixed(0)}</span>
+                        </div>
+                    </button>
+                `).join('');
+
+                bodyHTML = `
+                <div class="picker-wrap">
+                    <h2 style="text-align:center;font-size:20px;font-weight:800;margin:0 0 6px;">Selecione onde você vai operar:</h2>
+                    <p style="text-align:center;font-size:12px;color:var(--mu);margin:0 0 22px;">
+                        Bases carregadas: <strong style="color:#38BDF8;">${processed.countBL} linhas BASE_BL</strong> • <strong style="color:#D8B4FE;">${processed.countIT} linhas BASE_IT (MU)</strong>
+                    </p>
+                    <div class="picker-grid">${floorCardsHTML}</div>
+                </div>
+                ${renderMinimapaHTML()}`;
+            } else {
+                const currentFloor = processed.floors.find(f => f.floor === state.selectedPiso);
+                const floorTabsHTML = processed.floors.map(f => `
+                    <button type="button" class="${f.floor === currentFloor.floor ? 'active' : ''}" data-select-floor="${f.floor}">BL-${f.floor}</button>
+                `).join('');
+
+                const hasActiveFilter = state.sortMode !== 'rota' || state.quickFilter !== 'todos';
+
+                const filterButtonsHTML = [
+                    { id: 'todos', label: 'Todos' },
+                    { id: 'criticos', label: 'Críticos (>US$ 1k)' },
+                    { id: 'BL', label: 'BASE_BL' },
+                    { id: 'IT', label: 'BASE_IT (MU)' }
+                ].map(f => `<button type="button" class="filter-chip ${state.quickFilter === f.id ? 'active-y' : ''}" data-filter="${f.id}">${f.label}</button>`).join('');
+
+                const sortButtonsHTML = [
+                    { id: 'rota', label: 'Rota Zigue-Zague' },
+                    { id: 'valor', label: 'Maior Valor USD' },
+                    { id: 'quantidade', label: 'Maior Qtd' }
+                ].map(s => `<button type="button" class="filter-chip ${state.sortMode === s.id ? 'active-b' : ''}" data-sort="${s.id}">${s.label}</button>`).join('');
+
+                let tabContentHTML = '';
+                if (state.floorViewTab === 'ruas') {
+                    const allCols = [...currentFloor.colunas, ...currentFloor.auxColunas];
+                    if (!allCols.length) {
+                        tabContentHTML = `<div class="meli-panel" style="padding:48px;text-align:center;"><strong>Nenhuma parada encontrada com os filtros atuais</strong><p style="font-size:12px;color:var(--mu);">Tente alterar o filtro rápido acima ou verificar a Planta Baixa.</p></div>`;
+                    } else {
+                        const colsHTML = allCols.map(col => {
+                            const cardsHTML = col.paradas.map(loc => {
+                                const isHigh = loc.totalUsd > 1000;
+                                const allSaved = loc.casos.every(c => c.isTratado);
+                                const multi = loc.casos.length > 1;
+                                const isOdd = loc.pos % 2 !== 0;
+                                const hasMU = loc.casos.some(c => c.sourceTag === 'BASE_IT');
+                                const hasThumb = loc.casos.some(c => Boolean(c.thumbnail));
+
+                                return `
+                                <div class="parada-card ${allSaved ? 'done' : (isHigh ? 'crit' : '')}" data-open-addr="${esc(loc.addr)}">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
+                                        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                                            <strong style="font-size:17px;">Pos: ${String(loc.pos).padStart(3, '0')}</strong>
+                                            <span class="tag-mini ${isOdd ? 'tag-odd' : 'tag-even'}">${isOdd ? 'Ímpar' : 'Par'}</span>
+                                            ${hasMU ? `<span class="tag-mini tag-mu">MU</span>` : ''}
+                                            ${hasThumb ? `<span class="tag-mini tag-foto">Foto</span>` : ''}
+                                        </div>
+                                        ${multi
+                                            ? `<span class="tag-mini tag-multi">${loc.casos.length} SKUs</span>`
+                                            : `<span class="tag-sku">${esc(loc.casos[0].sku)}</span>`}
+                                    </div>
+                                    <p style="margin:0 0 12px;font-size:12px;color:var(--mu);line-height:1.4;">
+                                        ${multi ? `${loc.casos.length} itens neste endereço. Clique para detalhar.` : esc(loc.casos[0].title)}
+                                    </p>
+                                    <div style="display:flex;justify-content:space-between;align-items:flex-end;padding-top:10px;border-top:1px solid var(--ln);">
+                                        <div>
+                                            <span style="font-size:10px;font-weight:700;color:var(--mu);display:block;">Peças</span>
+                                            <strong style="font-size:12px;color:${state.sortMode === 'quantidade' ? 'var(--y)' : 'var(--tx)'};">${loc.totalQty} un</strong>
+                                        </div>
+                                        <div style="text-align:right;">
+                                            <span style="font-size:10px;font-weight:700;color:var(--mu);display:block;">Valor USD</span>
+                                            <strong style="font-size:14px;color:${state.sortMode === 'valor' ? 'var(--y)' : (allSaved ? 'var(--ok)' : (isHigh ? 'var(--bad)' : 'var(--ok)'))};">US$ ${loc.totalUsd.toFixed(2)}</strong>
+                                        </div>
+                                    </div>
+                                </div>`;
+                            }).join('');
+
+                            return `
+                            <div class="meli-panel street-col">
+                                <div class="street-head">
+                                    <div>
+                                        <div style="display:flex;align-items:center;gap:6px;">
+                                            <strong style="font-size:18px;">Rua ${String(col.rua).padStart(3, '0')}</strong>
+                                            ${col.isAux ? `<span class="tag-mini tag-foto">Anexo</span>` : ''}
+                                        </div>
+                                        <span style="font-size:10px;font-weight:700;color:var(--mu);">${col.paradas.length} parada(s) • US$ ${col.sumUsd.toFixed(2)}</span>
+                                    </div>
+                                    ${state.sortMode === 'rota' ? `<span class="dir-badge ${col.isIda ? 'dir-ida' : 'dir-volta'}">${col.isIda ? '↓ IDA (001→)' : '↑ VOLTA (←FIM)'}</span>` : ''}
+                                </div>
+                                <div>${cardsHTML}</div>
+                            </div>`;
+                        }).join('');
+
+                        tabContentHTML = `<div class="scroll-container">${colsHTML}</div>`;
+                    }
+                } else {
+                    if (currentFloor.floor === 0) {
+                        const pendingLocs = Object.values(processed.allLocationsMap).filter(l => l.hasPending && (l.floor === 0 || l.basePrefix === 'RK-0'));
+                        const auxSpecs = [CAD_BLOCKS.BL0_200, CAD_BLOCKS.BL0_250, CAD_BLOCKS.BL0_300, CAD_BLOCKS.RK0_500, CAD_BLOCKS.BL0_600].filter(b =>
+                            pendingLocs.some(l => (l.basePrefix === b.prefix || (b.altPrefix && l.basePrefix === b.altPrefix)) && l.rua >= b.rMin && l.rua <= b.rMax)
+                        );
+                        tabContentHTML = `
+                            ${renderCadBlockHTML(CAD_BLOCKS.BL0_MAIN, processed.allLocationsMap)}
+                            ${auxSpecs.map(b => renderCadBlockHTML(b, processed.allLocationsMap)).join('')}
+                        `;
+                    } else {
+                        tabContentHTML = renderCadBlockHTML(CAD_BLOCKS.BL2_MAIN, processed.allLocationsMap);
+                    }
+                }
+
+                bodyHTML = `
+                <div class="meli-panel meli-top-accent piso-box">
+                    <div class="piso-top">
+                        <button type="button" class="back-btn" id="back-to-floors-btn" title="Voltar">←</button>
+                        <div>
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <strong style="font-size:22px;">PISO BL-${currentFloor.floor}</strong>
+                                <div class="piso-switch">${floorTabsHTML}</div>
+                            </div>
+                            <div style="font-size:12px;color:var(--mu);margin-top:3px;">Escolha abaixo entre a fila de ruas ou o mapa aéreo de ocorrências</div>
+                        </div>
+                        <div class="metrics-group">
+                            <div class="metric-chip"><span style="color:var(--mu);">Posições: </span><strong>${currentFloor.pendingPosCount}</strong></div>
+                            <div class="metric-chip"><span style="color:var(--mu);">Casos: </span><strong>${currentFloor.pendingCasesCount}</strong> <span style="font-size:10px;color:var(--mu);">(${currentFloor.pendingBL} BL / ${currentFloor.pendingIT} MU)</span></div>
+                            <div class="metric-chip bad">US$ ${currentFloor.pendingUsd.toFixed(2)} <span style="font-size:10px;color:var(--wa);">(${fmtBRL(currentFloor.pendingUsd * state.taxaDolar)})</span></div>
+                        </div>
+                    </div>
+
+                    <div class="mode-grid">
+                        <button type="button" class="mode-card ${state.floorViewTab === 'ruas' ? 'active' : ''}" data-tab="ruas">
+                            <div>
+                                <strong style="font-size:14px;display:block;margin-bottom:3px;">Fila de Ruas (Rota Zigue-Zague)</strong>
+                                <span style="font-size:12px;color:var(--mu);">${currentFloor.minRua !== null ? `Ruas ${String(currentFloor.minRua).padStart(3, '0')} até ${String(currentFloor.maxRua).padStart(3, '0')} • ${currentFloor.filteredCount} parada(s)` : `${currentFloor.filteredCount} parada(s)`}</span>
+                            </div>
+                            <span class="mode-badge">${state.floorViewTab === 'ruas' ? 'Ativo' : 'Abrir'}</span>
+                        </button>
+                        <button type="button" class="mode-card ${state.floorViewTab === 'mapa' ? 'active' : ''}" data-tab="mapa">
+                            <div>
+                                <strong style="font-size:14px;display:block;margin-bottom:3px;">Planta Baixa (Mapa Aéreo)</strong>
+                                <span style="font-size:12px;color:var(--mu);">${currentFloor.floor === 0 ? 'Vista superior BL-0 + Setores Anexos (200, 250, 300, 500, 600)' : 'Vista superior Mezanino BL-2 (Ruas 070 a 129)'}</span>
+                            </div>
+                            <span class="mode-badge">${state.floorViewTab === 'mapa' ? 'Ativo' : 'Abrir'}</span>
+                        </button>
+                    </div>
+
+                    <div class="filter-bar">
+                        <div class="chip-group">
+                            <span class="chip-lbl">Filtrar:</span>
+                            ${filterButtonsHTML}
+                        </div>
+                        <div class="chip-group">
+                            <span class="chip-lbl">Ordenar:</span>
+                            ${sortButtonsHTML}
+                            ${hasActiveFilter ? `<button type="button" class="btn btn-danger" id="reset-filters-btn" style="padding:6px 10px;">Resetar</button>` : ''}
+                        </div>
+                    </div>
+                </div>
+                ${tabContentHTML}`;
+            }
+
+            root.innerHTML = `<div class="app-wrap">${headerHTML}${bodyHTML}${renderModalHTML(processed)}</div>`;
+
+            // Bind Events
+            const toggleThemeBtn = document.getElementById('toggle-theme-btn');
+            if (toggleThemeBtn) {
+                toggleThemeBtn.onclick = () => {
+                    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+                    render();
+                };
+            }
+
+            const taxaInput = document.getElementById('taxa-usd-input');
+            if (taxaInput) {
+                taxaInput.onchange = (e) => {
+                    state.taxaDolar = parseFloat(e.target.value) || 0;
+                    render();
+                };
+            }
+
+            const initInput = document.getElementById('initial-file-input');
+            if (initInput) {
+                initInput.onchange = (e) => handleFilesImport(e.target.files, false);
+            }
+
+            const dropzone = document.getElementById('upload-dropzone');
+            if (dropzone) {
+                dropzone.ondragover = (e) => { e.preventDefault(); dropzone.classList.add('dragover'); };
+                dropzone.ondragleave = () => dropzone.classList.remove('dragover');
+                dropzone.ondrop = (e) => {
+                    e.preventDefault();
+                    dropzone.classList.remove('dragover');
+                    if (e.dataTransfer && e.dataTransfer.files) handleFilesImport(e.dataTransfer.files, false);
+                };
+            }
+
+            const addMoreBtn = document.getElementById('add-more-btn');
+            const addMoreInput = document.getElementById('add-more-input');
+            if (addMoreBtn && addMoreInput) {
+                addMoreBtn.onclick = () => addMoreInput.click();
+                addMoreInput.onchange = (e) => handleFilesImport(e.target.files, true);
+            }
+
+            const loadDemoBtn = document.getElementById('load-demo-btn');
+            if (loadDemoBtn) loadDemoBtn.onclick = () => loadDemoData();
+
+            const exportBtn = document.getElementById('export-csv-btn');
+            if (exportBtn) exportBtn.onclick = exportCSV;
+
+            const clearBtn = document.getElementById('clear-all-btn');
+            if (clearBtn) {
+                clearBtn.onclick = () => {
+                    state.rawRows = [];
+                    state.loadedFiles = [];
+                    state.selectedPiso = null;
+                    state.activeModalAddr = null;
+                    render();
+                };
+            }
+
+            document.querySelectorAll('[data-select-floor]').forEach(el => {
+                el.onclick = () => {
+                    state.selectedPiso = parseInt(el.getAttribute('data-select-floor'), 10);
+                    state.floorViewTab = 'ruas';
+                    render();
+                };
+            });
+
+            const backBtn = document.getElementById('back-to-floors-btn');
+            if (backBtn) backBtn.onclick = () => { state.selectedPiso = null; render(); };
+
+            document.querySelectorAll('[data-tab]').forEach(el => {
+                el.onclick = () => { state.floorViewTab = el.getAttribute('data-tab'); render(); };
+            });
+
+            document.querySelectorAll('[data-filter]').forEach(el => {
+                el.onclick = () => { state.quickFilter = el.getAttribute('data-filter'); render(); };
+            });
+
+            document.querySelectorAll('[data-sort]').forEach(el => {
+                el.onclick = () => { state.sortMode = el.getAttribute('data-sort'); render(); };
+            });
+
+            const resetFiltersBtn = document.getElementById('reset-filters-btn');
+            if (resetFiltersBtn) {
+                resetFiltersBtn.onclick = () => { state.quickFilter = 'todos'; state.sortMode = 'rota'; render(); };
+            }
+
+            document.querySelectorAll('[data-open-addr]').forEach(el => {
+                el.onclick = () => {
+                    state.activeModalAddr = el.getAttribute('data-open-addr');
+                    state.zoomedCaso = null;
+                    render();
+                };
+            });
+
+            if (processed && state.selectedPiso !== null && state.floorViewTab === 'mapa') {
+                Object.values(CAD_BLOCKS).forEach(bSpec => {
+                    if (document.getElementById(`canvas-${bSpec.id}`)) {
+                        bindCadCanvas(bSpec, processed.allLocationsMap);
+                    }
+                });
+            }
+
+            // Modal bindings
+            const modalBackdrop = document.getElementById('modal-backdrop');
+            if (modalBackdrop) {
+                modalBackdrop.onclick = () => { state.activeModalAddr = null; state.zoomedCaso = null; render(); };
+            }
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            if (closeModalBtn) {
+                closeModalBtn.onclick = () => { state.activeModalAddr = null; state.zoomedCaso = null; render(); };
+            }
+
+            document.querySelectorAll('[data-edit-key]').forEach(el => {
+                el.onclick = () => {
+                    state.editingKeys[el.getAttribute('data-edit-key')] = true;
+                    render();
+                };
+            });
+
+            document.querySelectorAll('[data-zoom-key]').forEach(el => {
+                el.onclick = () => {
+                    const key = el.getAttribute('data-zoom-key');
+                    const loc = processed.allLocationsMap[state.activeModalAddr];
+                    if (loc) {
+                        state.zoomedCaso = loc.casos.find(c => c.uniqueKey === key) || null;
+                        render();
+                    }
+                };
+            });
+
+            const lightboxOverlay = document.getElementById('lightbox-overlay');
+            if (lightboxOverlay) lightboxOverlay.onclick = () => { state.zoomedCaso = null; render(); };
+            const closeLightboxBtn = document.getElementById('close-lightbox-btn');
+            if (closeLightboxBtn) closeLightboxBtn.onclick = () => { state.zoomedCaso = null; render(); };
+
+            document.querySelectorAll('[data-copy]').forEach(el => {
+                el.onclick = () => {
+                    const txt = el.getAttribute('data-copy');
+                    if (navigator.clipboard) navigator.clipboard.writeText(txt);
+                    const badge = el.querySelector('span:last-child');
+                    if (badge) {
+                        const orig = badge.textContent;
+                        badge.textContent = 'Copiado!';
+                        setTimeout(() => { badge.textContent = orig; }, 1500);
+                    }
+                };
+            });
+
+            document.querySelectorAll('[data-save-key]').forEach(form => {
+                form.onsubmit = (e) => {
+                    e.preventDefault();
+                    const key = form.getAttribute('data-save-key');
+                    const fd = new FormData(form);
+                    const status = (fd.get('status') || '').trim();
+                    const setor = (fd.get('setorCulpado') || '').trim();
+                    if (!status || !setor) {
+                        alert('Selecione o Status e o Setor Culpado antes de salvar.');
+                        return;
+                    }
+                    state.rawRows = state.rawRows.map(r => {
+                        if (r._uniqueKey !== key) return r;
+                        return {
+                            ...r,
+                            DATA: fd.get('dataTratamento') || new Date().toLocaleDateString('pt-BR'),
+                            STATUS: status,
+                            'SETOR CULPADO': setor,
+                            'QTD LOCALIZADA': fd.get('qtdLocalizada') || '',
+                            'QTD LOCALIZADA ': fd.get('qtdLocalizada') || '',
+                            COMENTÁRIO: fd.get('comentario') || ''
+                        };
+                    });
+                    const savedRow = state.rawRows.find(r => r._uniqueKey === key);
+                    if (savedRow) persistTreatment(key, savedRow);
+                    delete state.editingKeys[key];
+                    render();
+                };
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (state.zoomedCaso) { state.zoomedCaso = null; render(); }
+                else if (state.activeModalAddr) { state.activeModalAddr = null; render(); }
+            }
+        });
+
+        loadDemoData();
+    })();
+    </script>
+</body>
+</html>
